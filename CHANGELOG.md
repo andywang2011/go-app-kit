@@ -10,6 +10,7 @@
 ### Changed
 
 - When `Config.KeyProvider` is set, `Encrypt` writes `env1:` blobs; without a provider, behaviour remains key-versioned AES-GCM.
+- Go toolchain floor `1.27.4` (govulncheck / GO-2026-6859).
 
 ## [0.2.0] - 2026-11-07
 
