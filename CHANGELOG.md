@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0] - 2026-11-28
+
+### Added
+
+- `fieldcrypt.KeyProvider` with `LocalKEKProvider` for envelope encryption.
+- Envelope ciphertext prefix `env1:` (random DEK wrapped by KEK); legacy `v1:`/`vN:` labels still decrypt when Keys are configured.
+
+### Changed
+
+- When `Config.KeyProvider` is set, `Encrypt` writes `env1:` blobs; without a provider, behaviour remains key-versioned AES-GCM.
+- Go toolchain floor `1.27.4` (govulncheck / GO-2026-6859).
+
 ## [0.2.0] - 2026-11-07
 
 ### Breaking
