@@ -1,0 +1,16 @@
+---
+description: go-app-kit 库修改约定（Gin 服务底座，demo API 全量依赖）
+globs:
+  - "go-app-kit/**/*"
+---
+
+# go-app-kit
+
+事实源 [CLAUDE.md](../../CLAUDE.md)；通用规范 [docs/GO_LIBS.md](../../../docs/GO_LIBS.md)。
+
+- 改前必须 grep demo-admin-api / demo-app-api 调用方（core/errcode/middleware/module 是 demo 契约）。
+- 依赖：go-logging + go-libs + go-i18n + go-nacos；禁 import demo-*。
+- 例外：bootstrap 可读进程 env、用 viper、接 nacos；其余子包遵守 no-viper/no-env/no-Fatal/no-单例。
+- 破坏性契约：`Success/Fail/FailWithErrCode` 响应结构、`Module(Name/Enabled/Register)`、`errcode.AsErrCode` 语义 → CHANGELOG + major。
+- errcode 只放通用 Web*/Lib* 码；业务码留应用侧。
+- 文档：API 在各子包 doc.go；README 仅列子包链接；变更走 CHANGELOG + 提醒打 tag。
