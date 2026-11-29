@@ -8,10 +8,12 @@ github.com/ajstarks/svgo v0.0.0-20180226025133-644b8db467af/go.mod h1:K08gAheRH3
 github.com/aliyun/alibaba-cloud-sdk-go v1.61.18/go.mod h1:v8ESoHo4SyHmuB4b1tJqDHxfTGEciD+yhvOU/5s1Rfk=
 github.com/aliyun/alibaba-cloud-sdk-go v1.63.107 h1:qagvUyrgOnBIlVRQWOyCZGVKUIYbMBdGdJ104vBpRFU=
 github.com/aliyun/alibaba-cloud-sdk-go v1.63.107/go.mod h1:SOSDHfe1kX91v3W5QiBsWSLqeLxImobbMX1mxrFHsVQ=
+github.com/andywang2011/go-crypto v0.2.0 h1:2qdPnhYxphg8jo8sPL+NLLqUC6pM0Y7ozhmZCbSaoF4=
+github.com/andywang2011/go-crypto v0.2.0/go.mod h1:b202R61P2alNJPHCsshikUmfZlXAqiDG6Bunfp2oCW8=
 github.com/andywang2011/go-i18n v0.2.1 h1:WaKsClXqWxCNBMyAylT46a9aLU0EuBrrupv5nysYx/Q=
 github.com/andywang2011/go-i18n v0.2.1/go.mod h1:UBs7HFLgoZbjyxRw6wFzhucDBu39Y433fi91di1sGyg=
-github.com/andywang2011/go-libs v0.2.1 h1:4E5sJeP0/1y1Kuezle9RieTEndPN6f5PRQhimsAE+H0=
-github.com/andywang2011/go-libs v0.2.1/go.mod h1:to6ijvCICB/E8k8Hy3rvkTkeW5zZ8N7aTOXgrhhBbXA=
+github.com/andywang2011/go-libs v0.2.2 h1:2gVUkabHQUNphZTvOG5kU7nVJ3Jrnpo3Arj+mZ9ZELM=
+github.com/andywang2011/go-libs v0.2.2/go.mod h1:Sg93zquSKngIr/yKwizxXY1hW+J+dasI2szy4Zu3WmM=
 github.com/andywang2011/go-logging v0.3.1 h1:z3v/tCRIBjr2olgBXffpqu5+d6oWhY1Degw14Gj71PQ=
 github.com/andywang2011/go-logging v0.3.1/go.mod h1:E6DBNkq8TcjXHSefzB7OLz5kcWe9Vr2zR8/tcdtOHiw=
 github.com/andywang2011/go-nacos v0.2.1 h1:JTAB+fKjQ3ddjXh2SWh4EXaW/JOeQLUTrhqEtx+SGuc=

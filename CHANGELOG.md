@@ -3,12 +3,18 @@
 
 ## [Unreleased]
 
-## [0.4.2] - 2026-11-29
+## [0.4.3] - 2026-11-30
 
 ### Changed
 
 - `fieldcrypt` is now a deprecated compatibility alias that forwards to `github.com/andywang2011/go-crypto/field`. Prefer importing `go-crypto/field` directly.
-- Removed the temporary `replace => ../go-crypto` from `go.mod` after pinning the published `github.com/andywang2011/go-crypto@v0.2.0` and `go-libs@v0.2.2`.
+- Pin `github.com/andywang2011/go-crypto@v0.2.0` and `github.com/andywang2011/go-libs@v0.2.2` in `go.mod` / `go.sum` (removes the temporary `replace => ../go-crypto`).
+
+## [0.4.2] - 2026-11-29
+
+### Changed
+
+- Changelog-only tag; `go.mod` was not updated. Use `v0.4.3` instead.
 
 ## [0.4.0] - 2026-11-28
 
