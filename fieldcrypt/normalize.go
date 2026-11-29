@@ -1,30 +1,17 @@
 package fieldcrypt
 
-import (
-	"strings"
-	"unicode"
-)
+import "github.com/andywang2011/go-crypto/field"
 
 // NormalizeEmail trims space and lowercases an email address.
+//
+// Deprecated: use github.com/andywang2011/go-crypto/field.NormalizeEmail.
 func NormalizeEmail(email string) string {
-	return strings.ToLower(strings.TrimSpace(email))
+	return field.NormalizeEmail(email)
 }
 
 // NormalizePhoneE164 keeps digits and an optional leading '+' for E.164-style phones.
+//
+// Deprecated: use github.com/andywang2011/go-crypto/field.NormalizePhoneE164.
 func NormalizePhoneE164(phone string) string {
-	phone = strings.TrimSpace(phone)
-	if phone == "" {
-		return ""
-	}
-	var b strings.Builder
-	for i, r := range phone {
-		if r == '+' && i == 0 {
-			b.WriteRune('+')
-			continue
-		}
-		if unicode.IsDigit(r) {
-			b.WriteRune(r)
-		}
-	}
-	return b.String()
+	return field.NormalizePhoneE164(phone)
 }

@@ -1,6 +1,13 @@
 # Changelog
 
 
+## [Unreleased]
+
+### Changed
+
+- `fieldcrypt` is now a deprecated compatibility alias that forwards to `github.com/andywang2011/go-crypto/field`. Prefer importing `go-crypto/field` directly.
+- Temporary `replace => ../go-crypto` in `go.mod` until `go-crypto` is tagged/published (remove replace after `go get github.com/andywang2011/go-crypto@v0.1.0`).
+
 ## [{ver}] - 2026-11-29
 
 ### Added

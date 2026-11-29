@@ -3,6 +3,7 @@ module github.com/andywang2011/go-app-kit
 go 1.27.4
 
 require (
+	github.com/andywang2011/go-crypto v0.1.0
 	github.com/andywang2011/go-i18n v0.2.1
 	github.com/andywang2011/go-libs v0.2.1
 	github.com/andywang2011/go-logging v0.3.1
@@ -90,3 +91,5 @@ require (
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
+
+replace github.com/andywang2011/go-crypto => ../go-crypto
