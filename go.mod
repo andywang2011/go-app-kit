@@ -3,8 +3,9 @@ module github.com/andywang2011/go-app-kit
 go 1.27.4
 
 require (
+	github.com/andywang2011/go-crypto v0.2.0
 	github.com/andywang2011/go-i18n v0.2.1
-	github.com/andywang2011/go-libs v0.2.1
+	github.com/andywang2011/go-libs v0.2.2
 	github.com/andywang2011/go-logging v0.3.1
 	github.com/andywang2011/go-nacos v0.2.1
 	github.com/fsnotify/fsnotify v1.10.1
