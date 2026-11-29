@@ -6,14 +6,7 @@
 ### Changed
 
 - `fieldcrypt` is now a deprecated compatibility alias that forwards to `github.com/andywang2011/go-crypto/field`. Prefer importing `go-crypto/field` directly.
-- Temporary `replace => ../go-crypto` in `go.mod` until `go-crypto` is tagged/published (remove replace after `go get github.com/andywang2011/go-crypto@v0.1.0`).
-
-## [{ver}] - 2026-11-29
-
-### Added
-
-- AI agent scaffolding
-- Bump go-i18n/go-libs/go-logging/go-nacos patch tags. (CLAUDE.md, AGENTS.md, .claude skill, .agents, .cursor rule).
+- Removed the temporary `replace => ../go-crypto` from `go.mod` after pinning the published `github.com/andywang2011/go-crypto@v0.1.0`.
 
 ## [0.4.0] - 2026-11-28
 
