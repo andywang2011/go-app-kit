@@ -6,6 +6,7 @@
 ### Added
 
 - AI agent scaffolding
+- Bump go-i18n/go-libs/go-logging/go-nacos patch tags.
 - Bump go-i18n/go-libs/go-logging/go-nacos patch tags. (CLAUDE.md, AGENTS.md, .claude skill, .agents, .cursor rule).
 
 ## [0.4.0] - 2026-11-28
