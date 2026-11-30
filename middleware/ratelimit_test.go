@@ -58,3 +58,38 @@ func TestRateLimit_ExhaustedBucketReturns429(t *testing.T) {
 		t.Fatalf("second status=%d body=%s", second.Code, second.Body.String())
 	}
 }
+
+func TestRateLimitByKey_IsolatesClients(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	h, err := RateLimitByKey(1, func(c *gin.Context) string {
+		return c.GetHeader("X-Client")
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := gin.New()
+	r.Use(h)
+	r.GET("/t", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+
+	reqA := httptest.NewRequest(http.MethodGet, "/t", nil)
+	reqA.Header.Set("X-Client", "a")
+	wa := httptest.NewRecorder()
+	r.ServeHTTP(wa, reqA)
+	if wa.Code != http.StatusNoContent {
+		t.Fatalf("a1 status=%d", wa.Code)
+	}
+
+	reqB := httptest.NewRequest(http.MethodGet, "/t", nil)
+	reqB.Header.Set("X-Client", "b")
+	wb := httptest.NewRecorder()
+	r.ServeHTTP(wb, reqB)
+	if wb.Code != http.StatusNoContent {
+		t.Fatalf("b should not share a's bucket: status=%d", wb.Code)
+	}
+
+	wa2 := httptest.NewRecorder()
+	r.ServeHTTP(wa2, reqA)
+	if wa2.Code != http.StatusTooManyRequests {
+		t.Fatalf("a2 status=%d", wa2.Code)
+	}
+}

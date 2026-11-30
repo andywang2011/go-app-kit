@@ -31,12 +31,17 @@
 //
 //   - def         framework constants (env names, language codes, header keys)
 //   - core        request Context, Handle decorator, response envelope, Subject
-//   - errcode     ErrCode type plus shared Lib*/Web* error codes
+//   - errcode     ErrCode type plus shared Lib*/Web* error codes (+ HTTP/gRPC status helpers)
 //   - middleware  reusable Gin middleware (recovery, logging, cors, ...)
 //   - bootstrap   process startup: viper + optional Nacos sync + secret checks
 //   - config      pure config structs and viper Load helpers (no service deps)
 //   - logging     process-level logging setup helpers
 //   - telemetry   optional tracing/metrics bootstrap helpers
 //   - singleflight in-process request de-duplication
-//   - fieldcrypt  field-level encryption / masking / normalization helpers
+//   - lifecycle   Application closer registry for graceful shutdown
+//   - locale      Accept-Language parsing and context locale
+//   - tz          request-scoped *time.Location on context
+//   - archtest    reusable Go layering import checks for demo services
+//   - grpcx       thin gRPC unary interceptors (recovery, err map, deadline)
+//   - mcpx        MCP-agnostic tool result / panic wrap helpers
 package appkit

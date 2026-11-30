@@ -1,8 +1,8 @@
 # go-app-kit
 
-Shared HTTP application kit for Gin services (context envelope, middleware, bootstrap, logging, field encryption).
+Shared HTTP application kit for Gin services (context envelope, middleware, bootstrap, logging). Field encryption lives in `go-crypto/field`.
 
-Packages: `def` (constants), `core` (request context), `errcode`, `middleware`, `bootstrap`, `config`, `logging`, `telemetry`, `singleflight`, `fieldcrypt`; root `appkit` defines `Module` / `Closer`.
+Packages: `def`, `core`, `errcode`, `middleware`, `bootstrap`, `config`, `logging`, `telemetry`, `singleflight`, `lifecycle`, `locale`, `tz`, `archtest`, `grpcx`, `mcpx`; root `appkit` defines `Module` / `Closer`.
 
 ## Install
 

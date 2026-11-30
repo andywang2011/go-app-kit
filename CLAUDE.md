@@ -27,7 +27,6 @@ go doc ./core   # 查子包 API，优先读 doc.go，不读实现
 | `bootstrap` | 进程启动与 graceful shutdown、nacos 接入、secrets 校验、viper | **文档化例外**：可读进程 env、可用 viper（仅 bootstrap 层） |
 | `config` | 配置加载辅助 | |
 | `logging` / `telemetry` | go-logging / OTel 对接封装 | |
-| `fieldcrypt` | 敏感字段加解密/脱敏 | 与 demo `security.field_keys` 对应 |
 | `singleflight` / `def` | 进程内合并请求、公共常量 | |
 
 ## 设计约束（doc.go 为事实源）

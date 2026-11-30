@@ -2,6 +2,7 @@ package core
 
 import (
 	"github.com/andywang2011/go-app-kit/def"
+	"github.com/andywang2011/go-app-kit/locale"
 
 	"github.com/andywang2011/go-logging"
 	"github.com/gin-gonic/gin"
@@ -28,10 +29,8 @@ func getContext(c *gin.Context) *Context {
 		return ctx.(*Context)
 	}
 
-	lang := c.GetHeader(def.Language)
-	if len(lang) == 0 {
-		lang = def.ZhLanguage
-	}
+	lang := resolveLanguage(c)
+	c.Request = c.Request.WithContext(locale.WithLocale(c.Request.Context(), lang))
 
 	logger := logging.New()
 	logger.SetRequestID(c.GetString(def.XRequestID))
@@ -50,4 +49,16 @@ func getContext(c *gin.Context) *Context {
 
 	c.Set(Ctx, context)
 	return context
+}
+
+// resolveLanguage prefers the custom Language header, then Accept-Language,
+// then locale.DefaultLocale ("en").
+func resolveLanguage(c *gin.Context) string {
+	if lang := c.GetHeader(def.Language); len(lang) > 0 {
+		return locale.ParseAcceptLanguage(lang)
+	}
+	if accept := c.GetHeader("Accept-Language"); len(accept) > 0 {
+		return locale.ParseAcceptLanguage(accept)
+	}
+	return locale.DefaultLocale
 }

@@ -4,12 +4,17 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/andywang2011/go-app-kit/def"
 	"github.com/andywang2011/go-app-kit/errcode"
+	"github.com/andywang2011/go-app-kit/locale"
+	libI18n "github.com/andywang2011/go-i18n"
 
 	"github.com/gin-gonic/gin"
+	goi18n "github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 func init() { gin.SetMode(gin.TestMode) }
@@ -73,6 +78,32 @@ func TestContextFailWithErrCode(t *testing.T) {
 	m2 := decode(t, w2)
 	if int(m2["code"].(float64)) != 500 {
 		t.Fatalf("nil errcode should map to 500: %v", m2)
+	}
+}
+
+func TestContextFailWithErrCode_UsesLocaleFromContext(t *testing.T) {
+	dir := t.TempDir()
+	key := errcode.WebTokenExpired.Key
+	if key == "" {
+		t.Skip("WebTokenExpired has empty Key")
+	}
+	content := `[{"id":"` + key + `","translation":"令牌已过期"}]`
+	if err := os.WriteFile(filepath.Join(dir, "zh.json"), []byte(content), 0644); err != nil {
+		t.Fatal(err)
+	}
+	eng, err := libI18n.NewEngine(libI18n.Config{Dir: dir, DefaultLang: "en"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	c, w := newTestContext()
+	SetCoreDepsOnGin(c.Context, eng, def.EnvDevelopment)
+	c.Request = c.Request.WithContext(locale.WithLocale(c.Request.Context(), "zh"))
+	c.Localizer = goi18n.NewLocalizer(eng.Bundle, "en", "en") // stale localizer; FromContext should win
+	c.FailWithErrCode(errcode.WebTokenExpired, nil)
+	m := decode(t, w)
+	if m["msg"] != "令牌已过期" {
+		t.Fatalf("msg = %v (Language=%q)", m["msg"], c.Language)
 	}
 }
 

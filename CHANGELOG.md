@@ -3,6 +3,30 @@
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-11-30
+
+
+### Added
+
+- `lifecycle` — Application closer registry (`Register` / `Shutdown` LIFO, aggregated errors).
+- `locale` — context locale helpers (`WithLocale` / `FromContext`) and `ParseAcceptLanguage` (en/zh/ja/ko).
+- `tz` — context `*time.Location` helpers (`WithLocation` / `FromContext`, default UTC).
+- `errcode` — additive `HTTPStatus()` / `GRPCCode()` (int32, grpc/codes mapping without importing grpc) plus `WithHTTPStatus` / `WithGRPCCode`.
+- `archtest` — reusable layering import checks (`Options`, `Run`, `DefaultServiceRules`).
+- `grpcx` — unary recovery, errcode→status mapper, deadline stub interceptors.
+- `mcpx` — MCP-agnostic `ToolResult`, `ErrMap`, panic-safe `Wrap`.
+- `middleware.RateLimitByKey` / `ClientIPKey` for per-client process-local rate limiting.
+- `middleware.RedisRateLimit` / `RedisCounter` / `TokenBucketLimiter` — Redis fixed-window limiter with injectable Incr/Expire (multi-instance stub).
+- `middleware.SetTimeZoneNamed` and UTC default for `SetTimeZone` (`APP_TIMEZONE` override).
+
+### Changed
+
+- Removed `fieldcrypt` compatibility alias directory; import `github.com/andywang2011/go-crypto/field` directly.
+- `SetTimeZone` default zone is UTC instead of Asia/Shanghai.
+- `core.Handle` resolves language from `Language`, then `Accept-Language` via `locale.ParseAcceptLanguage`, defaulting to `locale.DefaultLocale` (`en`); stores locale on `Request.Context()`.
+- `core.Context.FailWithErrCode` prefers `locale.FromContext` when `Localizer` is present and rebuilds the localizer from the i18n engine when available.
+
+
 ## [0.4.3] - 2026-11-30
 
 ### Changed

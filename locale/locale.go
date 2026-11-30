@@ -1,0 +1,81 @@
+package locale
+
+import (
+	"context"
+	"strings"
+)
+
+type ctxKey struct{}
+
+// DefaultLocale is returned when the context has no locale and when
+// ParseAcceptLanguage finds no supported tag.
+const DefaultLocale = "en"
+
+// DefaultSupported is the built-in list of language tags recognised by
+// ParseAcceptLanguage when no custom list is supplied.
+var DefaultSupported = []string{"en", "zh", "ja", "ko"}
+
+// WithLocale returns a child context carrying locale (empty → DefaultLocale).
+func WithLocale(ctx context.Context, locale string) context.Context {
+	if locale == "" {
+		locale = DefaultLocale
+	}
+	return context.WithValue(ctx, ctxKey{}, locale)
+}
+
+// FromContext returns the locale stored by WithLocale, or DefaultLocale.
+func FromContext(ctx context.Context) string {
+	if ctx == nil {
+		return DefaultLocale
+	}
+	if v, ok := ctx.Value(ctxKey{}).(string); ok && v != "" {
+		return v
+	}
+	return DefaultLocale
+}
+
+// ParseAcceptLanguage returns the first supported language tag found in an
+// Accept-Language header (or bare language code). Matching is case-insensitive
+// on the primary subtag (e.g. "zh-CN" → "zh"). When supported is empty,
+// DefaultSupported is used. Fallback is DefaultLocale.
+func ParseAcceptLanguage(header string, supported ...string) string {
+	tags := supported
+	if len(tags) == 0 {
+		tags = DefaultSupported
+	}
+	set := make(map[string]string, len(tags))
+	for _, t := range tags {
+		t = strings.TrimSpace(t)
+		if t == "" {
+			continue
+		}
+		set[strings.ToLower(t)] = t
+	}
+	if len(set) == 0 {
+		return DefaultLocale
+	}
+
+	for _, part := range strings.Split(header, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		if i := strings.IndexByte(part, ';'); i >= 0 {
+			part = strings.TrimSpace(part[:i])
+		}
+		if part == "" {
+			continue
+		}
+		primary := part
+		if i := strings.IndexByte(part, '-'); i >= 0 {
+			primary = part[:i]
+		}
+		if tag, ok := set[strings.ToLower(part)]; ok {
+			return tag
+		}
+		if tag, ok := set[strings.ToLower(primary)]; ok {
+			return tag
+		}
+	}
+	return DefaultLocale
+}

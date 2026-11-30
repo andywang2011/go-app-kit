@@ -3,11 +3,10 @@ module github.com/andywang2011/go-app-kit
 go 1.27.4
 
 require (
-	github.com/andywang2011/go-crypto v0.2.0
-	github.com/andywang2011/go-i18n v0.2.1
-	github.com/andywang2011/go-libs v0.2.2
-	github.com/andywang2011/go-logging v0.3.1
-	github.com/andywang2011/go-nacos v0.2.1
+	github.com/andywang2011/go-i18n v0.2.2
+	github.com/andywang2011/go-libs v0.2.3
+	github.com/andywang2011/go-logging v0.3.2
+	github.com/andywang2011/go-nacos v0.2.2
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/gin-gonic/gin v1.12.0
 	github.com/juju/ratelimit v1.0.2
@@ -19,6 +18,7 @@ require (
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.47.0
 	go.opentelemetry.io/otel/sdk v1.47.0
 	golang.org/x/sync v0.24.0
+	google.golang.org/grpc v1.85.0
 )
 
 require (
@@ -85,7 +85,6 @@ require (
 	golang.org/x/text v0.43.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261104224025-d1e00e9f33ab // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261104224025-d1e00e9f33ab // indirect
-	google.golang.org/grpc v1.85.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/ini.v1 v1.67.3 // indirect
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1 // indirect

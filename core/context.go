@@ -15,6 +15,7 @@ import (
 
 	"github.com/andywang2011/go-app-kit/def"
 	"github.com/andywang2011/go-app-kit/errcode"
+	"github.com/andywang2011/go-app-kit/locale"
 
 	"github.com/andywang2011/go-logging"
 	"github.com/gin-gonic/gin"
@@ -89,7 +90,9 @@ func (c *Context) Fail(code int, msg string, detail, data interface{}) {
 }
 
 // FailWithErrCode writes an error envelope from an ErrCode, localizing the
-// message through Localizer when available.
+// message through Localizer when available. When Localizer is set, the locale
+// from Request.Context (locale.FromContext) is preferred so middleware that
+// updates the request context after Handle still drives translation.
 func (c *Context) FailWithErrCode(err *errcode.ErrCode, data interface{}) {
 	if err == nil {
 		c.Fail(500, "Internal error", nil, data)
@@ -105,8 +108,19 @@ func (c *Context) FailWithErrCode(err *errcode.ErrCode, data interface{}) {
 		return
 	}
 
+	loc := c.Localizer
+	if c.Request != nil {
+		if lang := locale.FromContext(c.Request.Context()); lang != "" {
+			c.Language = lang
+			if engine := i18nEngineFromGin(c.Context); engine != nil {
+				loc = engine.NewLocalizer(lang)
+				c.Localizer = loc
+			}
+		}
+	}
+
 	if len(err.Key) > 0 {
-		if translated, e := c.Localizer.Localize(&i18n.LocalizeConfig{
+		if translated, e := loc.Localize(&i18n.LocalizeConfig{
 			MessageID:    err.Key,
 			TemplateData: err.Args,
 		}); e == nil && len(translated) > 0 {
