@@ -75,3 +75,33 @@ func TestApplyEnvOverrides(t *testing.T) {
 		t.Fatalf("jwt.secret = %q, want from-env", got)
 	}
 }
+
+// S-013: values copied verbatim from the repository templates must be rejected.
+func TestIsPlaceholderSecret_TemplateLiterals(t *testing.T) {
+	for _, v := range []string{
+		"<运行 openssl rand -hex 32 生成>",
+		"  <generate me>  ",
+		"<x>",
+		"local-dev-jwt-secret-not-for-prod",
+	} {
+		if !IsPlaceholderSecret(v) {
+			t.Errorf("IsPlaceholderSecret(%q) = false, want true", v)
+		}
+	}
+	for _, v := range []string{"a<b>", "<open", "real-secret-value-here"} {
+		if IsPlaceholderSecret(v) {
+			t.Errorf("IsPlaceholderSecret(%q) = true, want false", v)
+		}
+	}
+}
+
+func TestValidateSecretsProductionRejectsTemplateBlindIndexKey(t *testing.T) {
+	viper.Reset()
+	defer viper.Reset()
+	viper.Set("mysql.default.password", "ok-mysql-password")
+	viper.Set("jwt.secret", "ok-jwt-secret-value")
+	viper.Set("security.blind_index_key", "<运行 openssl rand -hex 32 生成>")
+	if err := ValidateSecrets(def.EnvProduction); err == nil {
+		t.Fatal("expected the template blind_index_key placeholder to be rejected in production")
+	}
+}
