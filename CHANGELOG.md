@@ -3,6 +3,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `lifecycle.Serve` (S-095): runs HTTP servers until a stop signal or a listener failure, drains them with `DrainTimeout` (default 30s), then closes dependencies with a separate, fresh `DepsTimeout` context (default 15s); a second signal calls `Exit(1)`; a listener failure takes the same graceful path and is returned in `Result.ListenErr` instead of `log.Fatal`. `lifecycle.CloseBounded` / `CloseTimeoutError` bound closers that take no context (`sql.DB.Close`, Kafka, ...) by a deadline.
+
 ### Changed
 
 - **Breaking (0.x):** `middleware.RedisCounter` is now the single method `IncrWindow(ctx, key, window)` instead of `Incr` + `Expire` (S-065). The two-call form left a key without a TTL when `Expire` failed (or the process died in between), so the key counted up and returned 429 forever. Run the new exported `IncrWindowScript` (INCR, then PEXPIRE when the key is new or has no TTL) in one round trip, or wrap any Lua-capable client with `NewScriptCounter(ScriptEvaluator)`.
