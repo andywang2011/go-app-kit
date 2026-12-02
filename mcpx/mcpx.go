@@ -15,13 +15,14 @@ type ToolResult struct {
 }
 
 // ErrMap converts err into a ToolResult. nil yields a non-error empty result.
-// *errcode.ErrCode values use Error() text; other errors use Error().
+// *errcode.ErrCode values use PublicMessage() (Msg or Key, never Detail); other
+// errors use Error().
 func ErrMap(err error) ToolResult {
 	if err == nil {
 		return ToolResult{}
 	}
 	if ec, ok := errcode.AsErrCode(err); ok {
-		return ToolResult{IsError: true, Text: ec.Error()}
+		return ToolResult{IsError: true, Text: ec.PublicMessage()}
 	}
 	return ToolResult{IsError: true, Text: err.Error()}
 }

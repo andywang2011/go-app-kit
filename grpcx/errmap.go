@@ -12,7 +12,7 @@ import (
 )
 
 // MapError converts err to a gRPC status error. *errcode.ErrCode values use
-// GRPCCode() and Error(). Existing gRPC status errors pass through. Other
+// GRPCCode() and PublicMessage() (never Detail). Existing gRPC status errors pass through. Other
 // errors become codes.Unknown.
 func MapError(err error) error {
 	if err == nil {
@@ -22,7 +22,7 @@ func MapError(err error) error {
 		return st.Err()
 	}
 	if ec, ok := errcode.AsErrCode(err); ok {
-		return status.Error(codes.Code(ec.GRPCCode()), ec.Error())
+		return status.Error(codes.Code(ec.GRPCCode()), ec.PublicMessage())
 	}
 	return status.Error(codes.Unknown, err.Error())
 }

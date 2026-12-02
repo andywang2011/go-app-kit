@@ -3,6 +3,8 @@ package grpcx
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/andywang2011/go-app-kit/errcode"
@@ -82,5 +84,24 @@ func TestUnaryDeadline(t *testing.T) {
 		})
 	if err != nil || resp != "ok" {
 		t.Fatalf("live ctx: resp=%v err=%v", resp, err)
+	}
+}
+
+func TestMapError_DoesNotExposeDetail(t *testing.T) {
+	ec := errcode.WebInvalidParam.WithErr(errors.New("sql: secret-row"))
+	for name, in := range map[string]error{
+		"direct":  ec,
+		"wrapped": fmt.Errorf("handler: %w", ec),
+	} {
+		st, ok := status.FromError(MapError(in))
+		if !ok {
+			t.Fatalf("%s: not a status error", name)
+		}
+		if strings.Contains(st.Message(), "secret-row") {
+			t.Errorf("%s: gRPC message leaked detail: %q", name, st.Message())
+		}
+		if st.Code() != codes.InvalidArgument {
+			t.Errorf("%s: code = %v", name, st.Code())
+		}
 	}
 }

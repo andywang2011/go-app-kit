@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/andywang2011/go-app-kit/def"
@@ -62,6 +63,30 @@ func TestContextFailHidesDetailInProduction(t *testing.T) {
 	m2 := decode(t, w2)
 	if m2["detail"] != "shown detail" {
 		t.Fatalf("detail must be shown in dev: %v", m2)
+	}
+}
+
+// S-048: only an explicit development environment may expose the debug detail.
+func TestContextFailHidesDetailUnlessDevelopment(t *testing.T) {
+	for _, env := range []string{"", "prod", "Production", "staging", "testing", "unknown"} {
+		c, w := newTestContext()
+		c.Env = env
+		c.Fail(40001, "bad", "sql: secret-row", nil)
+		m := decode(t, w)
+		if _, ok := m["detail"]; ok {
+			t.Errorf("env %q: detail must be hidden: %v", env, m)
+		}
+		if m["msg"] != "bad" {
+			t.Errorf("env %q: msg = %v", env, m["msg"])
+		}
+	}
+}
+
+func TestContextFailWithErrCode_EmptyEnvHidesDetail(t *testing.T) {
+	c, w := newTestContext()
+	c.FailWithErrCode(errcode.WebInvalidParam.WithDetail("sql: secret-row"), nil)
+	if body := w.Body.String(); strings.Contains(body, "secret-row") {
+		t.Fatalf("detail leaked with empty Env: %s", body)
 	}
 }
 

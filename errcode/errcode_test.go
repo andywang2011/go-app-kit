@@ -1,7 +1,9 @@
 package errcode
 
 import (
+	"errors"
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -113,5 +115,35 @@ func TestHTTPStatusAndGRPCCodeOverrides(t *testing.T) {
 	ok := WebInvalidParam.WithGRPCCode(GRPCOK)
 	if ok.GRPCCode() != GRPCOK {
 		t.Fatalf("explicit OK should stick: %d", ok.GRPCCode())
+	}
+}
+
+func TestPublicMessageNeverReturnsDetail(t *testing.T) {
+	ec := WebInvalidParam.WithErr(errors.New("sql: secret-row"))
+	if ec.Error() != "sql: secret-row" {
+		t.Fatalf("Error() should keep Detail for logs: %q", ec.Error())
+	}
+	got := ec.PublicMessage()
+	if strings.Contains(got, "secret-row") {
+		t.Fatalf("PublicMessage leaked detail: %q", got)
+	}
+	if got == "" {
+		t.Fatal("PublicMessage must fall back to Msg or Key")
+	}
+}
+
+func TestPublicMessageFallbacks(t *testing.T) {
+	if got := (&ErrCode{Msg: "bad", Key: "k", Detail: "d"}).PublicMessage(); got != "bad" {
+		t.Fatalf("Msg first: %q", got)
+	}
+	if got := (&ErrCode{Key: "k", Detail: "d"}).PublicMessage(); got != "k" {
+		t.Fatalf("Key second: %q", got)
+	}
+	if got := (&ErrCode{Detail: "d"}).PublicMessage(); got != "" {
+		t.Fatalf("detail-only must be empty: %q", got)
+	}
+	var nilCode *ErrCode
+	if nilCode.PublicMessage() != "" {
+		t.Fatal("nil receiver")
 	}
 }

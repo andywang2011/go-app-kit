@@ -71,9 +71,10 @@ func (c *Context) Success(data interface{}) {
 	})
 }
 
-// Fail writes an error envelope. The debug detail is omitted in production.
+// Fail writes an error envelope. The debug detail is included only when Env is
+// exactly def.EnvDevelopment; an empty, misspelled or any other Env hides it.
 func (c *Context) Fail(code int, msg string, detail, data interface{}) {
-	if c.Env == def.EnvProduction {
+	if c.Env != def.EnvDevelopment {
 		c.AbortWithStatusJSON(http.StatusOK, gin.H{
 			"code": code,
 			"msg":  msg,

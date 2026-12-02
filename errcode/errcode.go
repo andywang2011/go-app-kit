@@ -35,12 +35,28 @@ type ErrCode struct {
 }
 
 // Error returns the most descriptive non-empty text: Detail, then Msg, then Key.
+// The result may contain internal detail: log it, but do not return it to
+// callers (use PublicMessage).
 func (e *ErrCode) Error() string {
 	if e == nil {
 		return ""
 	}
 	if e.Detail != "" {
 		return e.Detail
+	}
+	if e.Msg != "" {
+		return e.Msg
+	}
+	return e.Key
+}
+
+// PublicMessage returns the text that is safe to hand to a remote caller: Msg,
+// then Key. It never returns Detail, which may carry database errors, file
+// paths or upstream URLs. Use it at transport boundaries (gRPC, MCP, HTTP);
+// Error keeps Detail for logs.
+func (e *ErrCode) PublicMessage() string {
+	if e == nil {
+		return ""
 	}
 	if e.Msg != "" {
 		return e.Msg

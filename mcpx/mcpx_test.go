@@ -2,6 +2,7 @@ package mcpx
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -13,7 +14,7 @@ func TestErrMap(t *testing.T) {
 		t.Fatalf("nil: %+v", r)
 	}
 	r := ErrMap(errcode.WebInvalidParam.WithDetail("bad"))
-	if !r.IsError || r.Text != "bad" {
+	if !r.IsError || r.Text != errcode.WebInvalidParam.PublicMessage() {
 		t.Fatalf("ErrCode: %+v", r)
 	}
 	r = ErrMap(errors.New("x"))
@@ -30,5 +31,24 @@ func TestWrap(t *testing.T) {
 	boom := Wrap(func() ToolResult { panic("boom") })
 	if !boom.IsError || !strings.Contains(boom.Text, "panic: boom") {
 		t.Fatalf("panic: %+v", boom)
+	}
+}
+
+func TestErrMap_DoesNotExposeDetail(t *testing.T) {
+	ec := errcode.WebInvalidParam.WithErr(errors.New("sql: secret-row"))
+	for name, in := range map[string]error{
+		"direct":  ec,
+		"wrapped": fmt.Errorf("tool: %w", ec),
+	} {
+		r := ErrMap(in)
+		if !r.IsError {
+			t.Fatalf("%s: not an error result", name)
+		}
+		if strings.Contains(r.Text, "secret-row") {
+			t.Errorf("%s: tool text leaked detail: %q", name, r.Text)
+		}
+		if r.Text == "" {
+			t.Errorf("%s: empty text", name)
+		}
 	}
 }
