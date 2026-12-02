@@ -119,7 +119,8 @@ func LoadAppConfig() AppConfig {
 // kit middleware config struct.
 func LoadAccessWhitelistConfig() middleware.AccessWhitelistConfig {
 	return middleware.AccessWhitelistConfig{
-		Enabled: viper.GetBool("access_whitelist.enabled"),
-		CIDRs:   viper.GetStringSlice("access_whitelist.ip_list"),
+		Enabled:  viper.GetBool("access_whitelist.enabled"),
+		Required: viper.GetBool("access_whitelist.required"),
+		CIDRs:    viper.GetStringSlice("access_whitelist.ip_list"),
 	}
 }
