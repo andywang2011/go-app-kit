@@ -3,6 +3,10 @@
 
 ## [Unreleased]
 
+### Security
+
+- Access-log redaction tests cover verification codes (`code`, `otp`) and OAuth `client_secret`; behavior comes from go-logging (S-047), so release go-logging first.
+
 ## [0.4.4] - 2026-11-30
 
 

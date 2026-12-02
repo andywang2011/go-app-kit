@@ -63,3 +63,33 @@ func TestResponseLogBody(t *testing.T) {
 		t.Fatal("expected empty")
 	}
 }
+
+// S-047: verification codes and OAuth secrets must not reach the access log.
+func TestRedactQueryForLog_RedactsCodeAndClientSecret(t *testing.T) {
+	q := url.Values{"client_secret": {"SUPERSECRET"}, "code": {"AUTHCODE"}, "page": {"1"}}
+	got := redactQueryForLog(q)
+	if got["client_secret"] != "***" || got["code"] != "***" {
+		t.Fatalf("query not redacted: %v", got)
+	}
+	if got["page"] != "1" {
+		t.Fatalf("page=%v", got["page"])
+	}
+}
+
+func TestResponseLogBody_RedactsVerificationCodeKeepsStatusCode(t *testing.T) {
+	w := &BodyLogWriter{body: bytes.NewBufferString(`{"code":40001,"data":{"code":"123456","otp":"654321"}}`), limit: 200}
+	got := string(responseLogBody(w))
+	if strings.Contains(got, "123456") || strings.Contains(got, "654321") {
+		t.Fatalf("verification code leaked: %s", got)
+	}
+	if !strings.Contains(got, `"code":40001`) {
+		t.Fatalf("numeric status code must be kept: %s", got)
+	}
+}
+
+func TestRequestBodyRedaction_VerificationCode(t *testing.T) {
+	got := defaultLogRedactor.RedactJSONBody(`{"code":"123456","password":"hunter2"}`)
+	if strings.Contains(got, "123456") || strings.Contains(got, "hunter2") {
+		t.Fatalf("request body leaked: %s", got)
+	}
+}
