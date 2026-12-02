@@ -3,6 +3,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking (0.x):** `middleware.RedisCounter` is now the single method `IncrWindow(ctx, key, window)` instead of `Incr` + `Expire` (S-065). The two-call form left a key without a TTL when `Expire` failed (or the process died in between), so the key counted up and returned 429 forever. Run the new exported `IncrWindowScript` (INCR, then PEXPIRE when the key is new or has no TTL) in one round trip, or wrap any Lua-capable client with `NewScriptCounter(ScriptEvaluator)`.
+
 ### Security
 
 - `errcode.ErrCode.PublicMessage()` added (S-048): Msg, then Key, never Detail. `grpcx.MapError` and `mcpx.ErrMap` now return `PublicMessage()` to callers instead of `Error()` (which still prefers Detail and remains for logs). Behavior change: gRPC status messages and MCP tool text no longer carry `WithDetail` / `WithErr` text.
