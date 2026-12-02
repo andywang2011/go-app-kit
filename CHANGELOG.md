@@ -8,6 +8,7 @@
 - `errcode.ErrCode.PublicMessage()` added (S-048): Msg, then Key, never Detail. `grpcx.MapError` and `mcpx.ErrMap` now return `PublicMessage()` to callers instead of `Error()` (which still prefers Detail and remains for logs). Behavior change: gRPC status messages and MCP tool text no longer carry `WithDetail` / `WithErr` text.
 - `core.Context.Fail` includes the `detail` field only when `Env == def.EnvDevelopment`; an empty or unrecognised Env (for example `prod`, or a missing `InjectCoreDeps`) now hides it. Previously only the exact string `production` hid it.
 - Panic recovery no longer returns the stack (S-049). `grpcx.UnaryRecovery` answers `codes.Internal` with the fixed message `internal error`; `mcpx.Wrap` returns the text `internal error`. The panic value (only when it is JSON, redacted) and the stack go to the log. New `grpcx.UnaryRecoveryWithReporter`, `grpcx.PanicReporter` and `mcpx.WrapWithReporter` let callers supply their own reporter. Behavior change: callers that parsed `panic: ...` out of the response will no longer see it.
+- `bootstrap.SetupViperFromPath` validates `app.env` and secrets before it starts the file watcher, and every reload is validated again (S-064). A reload that fails `ValidateAppEnv` / `ValidateSecrets` is rejected and the previous valid config is read back into viper; previously the callback only logged a line.
 - Access-log redaction tests cover verification codes (`code`, `otp`) and OAuth `client_secret`; behavior comes from go-logging (S-047), so release go-logging first.
 
 ## [0.4.4] - 2026-11-30
