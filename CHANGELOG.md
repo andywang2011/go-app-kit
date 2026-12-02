@@ -9,6 +9,7 @@
 
 ### Security
 
+- `middleware.PrometheusRED` labels requests that match no route with the fixed `path="unmatched"` instead of the raw URL path (S-066), so scanners can no longer create unbounded `http_requests_total` / `http_request_duration_seconds` series. Dashboards or alerts that selected raw 404 paths must use `path="unmatched"`.
 - `errcode.ErrCode.PublicMessage()` added (S-048): Msg, then Key, never Detail. `grpcx.MapError` and `mcpx.ErrMap` now return `PublicMessage()` to callers instead of `Error()` (which still prefers Detail and remains for logs). Behavior change: gRPC status messages and MCP tool text no longer carry `WithDetail` / `WithErr` text.
 - `core.Context.Fail` includes the `detail` field only when `Env == def.EnvDevelopment`; an empty or unrecognised Env (for example `prod`, or a missing `InjectCoreDeps`) now hides it. Previously only the exact string `production` hid it.
 - Panic recovery no longer returns the stack (S-049). `grpcx.UnaryRecovery` answers `codes.Internal` with the fixed message `internal error`; `mcpx.Wrap` returns the text `internal error`. The panic value (only when it is JSON, redacted) and the stack go to the log. New `grpcx.UnaryRecoveryWithReporter`, `grpcx.PanicReporter` and `mcpx.WrapWithReporter` let callers supply their own reporter. Behavior change: callers that parsed `panic: ...` out of the response will no longer see it.
