@@ -16,8 +16,7 @@ func NewConfigFromViper() goLog.Config {
 		backupCount = 2
 	}
 	return goLog.Config{
-		Output:          viper.GetString("app.log.output"),
-		AESDisabled:     viper.GetBool("app.aes.disabled"),
+		Output: viper.GetString("app.log.output"),
 		// AESKey must stay empty: go-logging v0.2+ rejects AES field masking.
 		AESFields:       viper.GetStringSlice("app.aes.fields"),
 		FileMaxSize:     maxSize,

@@ -22,7 +22,6 @@ const maxLogRespBodyBytes = 64 << 10
 
 const (
 	ctxKeyLogDisablePrintBody = "disable_print_body" // whether to print body
-	ctxKeyLogEncryptStatus    = "encrypt_status"     // log encryption status
 )
 
 var defaultLogRedactor logging.Redactor = logging.NewDefaultRedactor()
@@ -128,21 +127,9 @@ func responseLogBody(w *BodyLogWriter) []byte {
 	return []byte(defaultLogRedactor.RedactJSONBody(respStr))
 }
 
-// Logging prints the request/response (with field redaction). AES encryption of
-// the log payload can still be disabled via the logging options.
+// Logging prints the request/response with field redaction, which is always on.
 func Logging(c *core.Context) {
-	c.Set(ctxKeyLogEncryptStatus, logging.EncryptStatusDefault)
 	logRequest(c)
-}
-
-// LoggerDisableEncrypt disables log payload encryption; combine with Logging.
-func LoggerDisableEncrypt(c *core.Context) {
-	c.Set(ctxKeyLogEncryptStatus, logging.EncryptStatusDisable)
-}
-
-// LoggerEnableEncrypt enables log payload encryption; combine with Logging.
-func LoggerEnableEncrypt(c *core.Context) {
-	c.Set(ctxKeyLogEncryptStatus, logging.EncryptStatusEnable)
 }
 
 // LoggerDisablePrintBody disables body printing; combine with Logging.
@@ -200,7 +187,6 @@ func logRequest(c *core.Context) {
 
 	opts := logging.AttrOption{
 		StartTime:        &start,
-		EncryptStatus:    c.GetInt(ctxKeyLogEncryptStatus),
 		DisablePrintBody: c.GetBool(ctxKeyLogDisablePrintBody),
 	}
 	c.Info("API request and response", request, respBody, opts)
