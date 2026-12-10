@@ -3,6 +3,10 @@
 
 ## [Unreleased]
 
+### Fixed (CORS)
+
+- Default `Access-Control-Allow-Headers` includes `X-Requested-With` and `X-Reauth-Token`, which the admin console sends cross-origin.
+
 ### Added
 
 - `lifecycle.Serve` (S-095): runs HTTP servers until a stop signal or a listener failure, drains them with `DrainTimeout` (default 30s), then closes dependencies with a separate, fresh `DepsTimeout` context (default 15s); a second signal calls `Exit(1)`; a listener failure takes the same graceful path and is returned in `Result.ListenErr` instead of `log.Fatal`. `lifecycle.CloseBounded` / `CloseTimeoutError` bound closers that take no context (`sql.DB.Close`, Kafka, ...) by a deadline.

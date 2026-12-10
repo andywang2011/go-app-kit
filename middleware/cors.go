@@ -26,7 +26,7 @@ func DefaultCORSConfig() CORSConfig {
 			"http://127.0.0.1:5173",
 		},
 		AllowCredentials: true,
-		AllowHeaders:     "Authorization, Authorization-Token, Authorization-AppKey, Content-Type, Language, X-Request-Id",
+		AllowHeaders:     "Authorization, Authorization-Token, Authorization-AppKey, Content-Type, Language, X-Request-Id, X-Requested-With, X-Reauth-Token",
 		AllowMethods:     "GET, POST, OPTIONS, PUT, DELETE, PATCH",
 	}
 }
