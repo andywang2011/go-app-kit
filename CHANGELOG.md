@@ -13,6 +13,9 @@
 
 ### Security
 
+- `bootstrap.ValidateSecrets` matches placeholders case-insensitively and requires `jwt.secret` and `security.blind_index_key` to be at least 32 characters (SEC-008).
+- `locale.ParseAcceptLanguage` honours q values (I18-001).
+- **Breaking:** `errcode.ErrCode.HTTPStatus` / `WithHTTPStatus` are removed: the error envelope is always HTTP 200 and they had no effect (ARC-001).
 - **Breaking:** `middleware.LoggerDisableEncrypt` / `LoggerEnableEncrypt` are removed and `app.aes.disabled` is ignored: log masking cannot be switched off (SEC-007).
 - `grpcx.MapError` and `mcpx.ErrMap` no longer send the text of a plain (non-`ErrCode`, non-status) error to the caller; they return `internal error` (S-048). `grpcx.UnaryErrorMapper` logs the original. Behavior change: callers that relied on the text must return an `ErrCode` or a gRPC status error.
 - `bootstrap.IsPlaceholderSecret` (and so `ValidateSecrets`) treats a value wrapped in angle brackets, such as the template's `<运行 openssl rand -hex 32 生成>`, as a placeholder (S-013). Outside development a config copied verbatim from the repository template no longer passes for `jwt.secret`, `security.blind_index_key` or custom keys.

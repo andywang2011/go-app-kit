@@ -74,43 +74,36 @@ func TestIsAndAsErrCode(t *testing.T) {
 	}
 }
 
-func TestHTTPStatusAndGRPCCodeDefaults(t *testing.T) {
+func TestGRPCCodeDefaults(t *testing.T) {
 	cases := []struct {
 		ec   *ErrCode
-		http int
 		grpc int32
 	}{
-		{WebInvalidParam, 400, GRPCInvalidArgument},
-		{WebTokenExpired, 401, GRPCUnauthenticated},
-		{WebRoleNoPermission, 403, GRPCPermissionDenied},
-		{WebNoRecord, 404, GRPCNotFound},
-		{LibRateLimit, 429, GRPCResourceExhausted},
-		{LibNoRoute, 404, GRPCNotFound},
-		{WebNetworkBusy, 400, GRPCFailedPrecondition},
-		{nil, 500, GRPCInternal},
+		{WebInvalidParam, GRPCInvalidArgument},
+		{WebTokenExpired, GRPCUnauthenticated},
+		{WebRoleNoPermission, GRPCPermissionDenied},
+		{WebNoRecord, GRPCNotFound},
+		{LibRateLimit, GRPCResourceExhausted},
+		{LibNoRoute, GRPCNotFound},
+		{WebNetworkBusy, GRPCFailedPrecondition},
+		{nil, GRPCInternal},
 	}
 	for _, tc := range cases {
-		if got := tc.ec.HTTPStatus(); got != tc.http {
-			t.Fatalf("%v HTTPStatus=%d want %d", tc.ec, got, tc.http)
-		}
 		if got := tc.ec.GRPCCode(); got != tc.grpc {
 			t.Fatalf("%v GRPCCode=%d want %d", tc.ec, got, tc.grpc)
 		}
 	}
 }
 
-func TestHTTPStatusAndGRPCCodeOverrides(t *testing.T) {
-	e := WebInvalidParam.WithHTTPStatus(422).WithGRPCCode(GRPCAborted)
-	if e.HTTPStatus() != 422 {
-		t.Fatalf("HTTP override: %d", e.HTTPStatus())
-	}
+func TestGRPCCodeOverride(t *testing.T) {
+	e := WebInvalidParam.WithGRPCCode(GRPCAborted)
 	if e.GRPCCode() != GRPCAborted {
 		t.Fatalf("gRPC override: %d", e.GRPCCode())
 	}
 	// WithDetail preserves overrides.
 	d := e.WithDetail("x")
-	if d.HTTPStatus() != 422 || d.GRPCCode() != GRPCAborted {
-		t.Fatalf("override lost after WithDetail: http=%d grpc=%d", d.HTTPStatus(), d.GRPCCode())
+	if d.GRPCCode() != GRPCAborted {
+		t.Fatalf("override lost after WithDetail: grpc=%d", d.GRPCCode())
 	}
 	ok := WebInvalidParam.WithGRPCCode(GRPCOK)
 	if ok.GRPCCode() != GRPCOK {

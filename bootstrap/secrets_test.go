@@ -31,7 +31,7 @@ func TestValidateSecretsTestingRejectsLocalDevPlaceholders(t *testing.T) {
 	viper.Reset()
 	defer viper.Reset()
 	viper.Set("mysql.default.password", "local")
-	viper.Set("jwt.secret", "ok-jwt-secret-value")
+	viper.Set("jwt.secret", "ok-jwt-secret-value-of-32-chars!")
 	viper.Set("app.aes.disabled", true)
 	if err := ValidateSecrets(def.EnvTesting); err == nil {
 		t.Fatal("expected error for local mysql password in testing")
@@ -42,7 +42,7 @@ func TestValidateSecretsProdOK(t *testing.T) {
 	viper.Reset()
 	defer viper.Reset()
 	viper.Set("mysql.default.password", "ok-mysql-password")
-	viper.Set("jwt.secret", "ok-jwt-secret-value")
+	viper.Set("jwt.secret", "ok-jwt-secret-value-of-32-chars!")
 	viper.Set("security.blind_index_key", "ok-blind-index-key-32bytes-long!!")
 	viper.Set("app.aes.disabled", true)
 	if err := ValidateSecrets(def.EnvProduction); err != nil {
@@ -54,7 +54,7 @@ func TestValidateSecretsCustomKeys(t *testing.T) {
 	viper.Reset()
 	defer viper.Reset()
 	viper.Set("mysql.default.password", "ok-mysql-password")
-	viper.Set("jwt.secret", "ok-jwt-secret-value")
+	viper.Set("jwt.secret", "ok-jwt-secret-value-of-32-chars!")
 	viper.Set("grpc.auth.token", "ok-grpc-token-value")
 	keys := []string{"mysql.default.password", "jwt.secret", "grpc.auth.token"}
 	if err := ValidateSecrets(def.EnvProduction, keys...); err != nil {
@@ -99,7 +99,7 @@ func TestValidateSecretsProductionRejectsTemplateBlindIndexKey(t *testing.T) {
 	viper.Reset()
 	defer viper.Reset()
 	viper.Set("mysql.default.password", "ok-mysql-password")
-	viper.Set("jwt.secret", "ok-jwt-secret-value")
+	viper.Set("jwt.secret", "ok-jwt-secret-value-of-32-chars!")
 	viper.Set("security.blind_index_key", "<运行 openssl rand -hex 32 生成>")
 	if err := ValidateSecrets(def.EnvProduction); err == nil {
 		t.Fatal("expected the template blind_index_key placeholder to be rejected in production")

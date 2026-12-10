@@ -39,6 +39,12 @@ var placeholderSecrets = map[string]struct{}{
 	"fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210": {},
 }
 
+// minSecretLength holds the shortest acceptable value of signing and index keys.
+var minSecretLength = map[string]int{
+	"jwt.secret":               32,
+	"security.blind_index_key": 32,
+}
+
 // ApplyEnvOverrides enables APP_* environment overrides for nested keys
 // (e.g. APP_MYSQL_DEFAULT_PASSWORD → mysql.default.password).
 func ApplyEnvOverrides() {
@@ -53,7 +59,7 @@ func ApplyEnvOverrides() {
 // repository template's "fill me in" marker and counts as a placeholder.
 func IsPlaceholderSecret(v string) bool {
 	v = strings.TrimSpace(v)
-	if _, ok := placeholderSecrets[v]; ok {
+	if _, ok := placeholderSecrets[strings.ToLower(v)]; ok {
 		return true
 	}
 	return len(v) >= 2 && strings.HasPrefix(v, "<") && strings.HasSuffix(v, ">")
@@ -85,12 +91,13 @@ func ValidateSecrets(env string, keys ...string) error {
 		if key == "app.aes.key" {
 			continue
 		}
-		if IsPlaceholderSecret(viper.GetString(key)) {
+		v := viper.GetString(key)
+		if IsPlaceholderSecret(v) || len(strings.TrimSpace(v)) < minSecretLength[key] {
 			missing = append(missing, key)
 		}
 	}
 	if len(missing) > 0 {
-		return fmt.Errorf("%s secrets missing or placeholder: %s (set via Nacos or APP_* env)", env, strings.Join(missing, ", "))
+		return fmt.Errorf("%s secrets missing, placeholder or too short: %s (set via Nacos or APP_* env)", env, strings.Join(missing, ", "))
 	}
 	return nil
 }

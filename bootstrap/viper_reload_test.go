@@ -12,10 +12,10 @@ import (
 )
 
 const (
-	goodProd1 = "app:\n  env: production\n  port: 8001\nmysql:\n  default:\n    password: pw-one-strong\njwt:\n  secret: jwt-one-strong\nsecurity:\n  blind_index_key: bik-one-strong\n"
-	goodProd2 = "app:\n  env: production\n  port: 8002\nmysql:\n  default:\n    password: pw-two-strong\njwt:\n  secret: jwt-two-strong\nsecurity:\n  blind_index_key: bik-two-strong\n"
+	goodProd1 = "app:\n  env: production\n  port: 8001\nmysql:\n  default:\n    password: pw-one-strong\njwt:\n  secret: jwt-one-strong-padded-to-32-characters\nsecurity:\n  blind_index_key: bik-one-strong-padded-to-32-characters\n"
+	goodProd2 = "app:\n  env: production\n  port: 8002\nmysql:\n  default:\n    password: pw-two-strong\njwt:\n  secret: jwt-two-strong-padded-to-32-characters\nsecurity:\n  blind_index_key: bik-two-strong-padded-to-32-characters\n"
 	badEnv    = "app:\n  env: prod\n  port: 9999\n"
-	badSecret = "app:\n  env: production\n  port: 9998\nmysql:\n  default:\n    password: changeme\njwt:\n  secret: jwt-two-strong\nsecurity:\n  blind_index_key: bik-two-strong\n"
+	badSecret = "app:\n  env: production\n  port: 9998\nmysql:\n  default:\n    password: changeme\njwt:\n  secret: jwt-two-strong-padded-to-32-characters\nsecurity:\n  blind_index_key: bik-two-strong-padded-to-32-characters\n"
 )
 
 // loadLikeWatcher mimics what viper's file watcher does before it calls the

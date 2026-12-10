@@ -1,7 +1,10 @@
 package locale
 
 import (
+	"cmp"
 	"context"
+	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -34,7 +37,7 @@ func FromContext(ctx context.Context) string {
 	return DefaultLocale
 }
 
-// ParseAcceptLanguage returns the first supported language tag found in an
+// ParseAcceptLanguage returns the supported language tag with the highest q in an
 // Accept-Language header (or bare language code). Matching is case-insensitive
 // on the primary subtag (e.g. "zh-CN" → "zh"). When supported is empty,
 // DefaultSupported is used. Fallback is DefaultLocale.
@@ -55,17 +58,7 @@ func ParseAcceptLanguage(header string, supported ...string) string {
 		return DefaultLocale
 	}
 
-	for _, part := range strings.Split(header, ",") {
-		part = strings.TrimSpace(part)
-		if part == "" {
-			continue
-		}
-		if i := strings.IndexByte(part, ';'); i >= 0 {
-			part = strings.TrimSpace(part[:i])
-		}
-		if part == "" {
-			continue
-		}
+	for _, part := range byQuality(header) {
 		primary := part
 		if i := strings.IndexByte(part, '-'); i >= 0 {
 			primary = part[:i]
@@ -78,4 +71,34 @@ func ParseAcceptLanguage(header string, supported ...string) string {
 		}
 	}
 	return DefaultLocale
+}
+
+// byQuality lists the header's tags by descending q, keeping header order for
+// ties. Tags with q=0 or an unreadable q are dropped.
+func byQuality(header string) []string {
+	type weighted struct {
+		tag string
+		q   float64
+	}
+	var tags []weighted
+	for _, part := range strings.Split(header, ",") {
+		tag, params, _ := strings.Cut(part, ";")
+		q := 1.0
+		if v, ok := strings.CutPrefix(strings.TrimSpace(params), "q="); ok {
+			parsed, err := strconv.ParseFloat(strings.TrimSpace(v), 64)
+			if err != nil {
+				continue
+			}
+			q = parsed
+		}
+		if tag = strings.TrimSpace(tag); tag != "" && q > 0 {
+			tags = append(tags, weighted{tag, q})
+		}
+	}
+	slices.SortStableFunc(tags, func(a, b weighted) int { return cmp.Compare(b.q, a.q) })
+	out := make([]string, len(tags))
+	for i, t := range tags {
+		out[i] = t.tag
+	}
+	return out
 }
