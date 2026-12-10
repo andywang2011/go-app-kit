@@ -18,8 +18,8 @@ func TestErrMap(t *testing.T) {
 	if !r.IsError || r.Text != errcode.WebInvalidParam.PublicMessage() {
 		t.Fatalf("ErrCode: %+v", r)
 	}
-	r = ErrMap(errors.New("x"))
-	if !r.IsError || r.Text != "x" {
+	r = ErrMap(errors.New("dial tcp 10.0.0.7:3306: password=hunter2"))
+	if !r.IsError || r.Text != "internal error" {
 		t.Fatalf("plain: %+v", r)
 	}
 }

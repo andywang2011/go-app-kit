@@ -17,7 +17,7 @@ type ToolResult struct {
 
 // ErrMap converts err into a ToolResult. nil yields a non-error empty result.
 // *errcode.ErrCode values use PublicMessage() (Msg or Key, never Detail); other
-// errors use Error().
+// errors become a fixed "internal error" (log the original yourself).
 func ErrMap(err error) ToolResult {
 	if err == nil {
 		return ToolResult{}
@@ -25,7 +25,7 @@ func ErrMap(err error) ToolResult {
 	if ec, ok := errcode.AsErrCode(err); ok {
 		return ToolResult{IsError: true, Text: ec.PublicMessage()}
 	}
-	return ToolResult{IsError: true, Text: err.Error()}
+	return ToolResult{IsError: true, Text: panicsafe.PublicMessage}
 }
 
 // ToolFunc is a tool handler that returns a ToolResult.
