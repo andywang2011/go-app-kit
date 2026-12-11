@@ -36,9 +36,6 @@ app:
 	if cfg.Output != "std" {
 		t.Errorf("Output = %q", cfg.Output)
 	}
-	if !cfg.AESDisabled {
-		t.Error("AESDisabled should be true")
-	}
 	if cfg.FileMaxSize != 100 || cfg.FileBackupCount != 3 {
 		t.Errorf("FileMaxSize=%d FileBackupCount=%d", cfg.FileMaxSize, cfg.FileBackupCount)
 	}

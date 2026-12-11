@@ -6,18 +6,63 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/andywang2011/go-app-kit/core"
 	"github.com/andywang2011/go-app-kit/errcode"
 
 	"github.com/gin-gonic/gin"
 )
 
+// IncrWindowScript is the Lua script a RedisCounter must run so the counter
+// increment and its TTL are applied in one atomic round trip: INCR, then
+// PEXPIRE when the key is new or has no TTL (for example after an earlier
+// failure). KEYS[1] is the key, ARGV[1] the window in milliseconds; it returns
+// the new counter value.
+const IncrWindowScript = `local n = redis.call('INCR', KEYS[1])
+if n == 1 or redis.call('PTTL', KEYS[1]) < 0 then
+  redis.call('PEXPIRE', KEYS[1], ARGV[1])
+end
+return n`
+
 // RedisCounter is the minimal Redis surface for fixed-window rate limiting.
-// Implementations typically wrap go-redis INCR + EXPIRE.
 type RedisCounter interface {
-	// Incr increments key by 1 and returns the new value.
-	Incr(ctx context.Context, key string) (int64, error)
-	// Expire sets a TTL on key. Idempotent if already set with the same TTL.
-	Expire(ctx context.Context, key string, ttl time.Duration) error
+	// IncrWindow atomically increments key by 1 and guarantees it has a TTL of
+	// window (set when the key is new or has none), returning the new value.
+	// It must be a single round trip, see IncrWindowScript and NewScriptCounter.
+	IncrWindow(ctx context.Context, key string, window time.Duration) (int64, error)
+}
+
+// ScriptEvaluator runs a Lua script on Redis (for example go-redis Eval).
+type ScriptEvaluator interface {
+	Eval(ctx context.Context, script string, keys []string, args ...interface{}) (interface{}, error)
+}
+
+type scriptCounter struct{ eval ScriptEvaluator }
+
+// NewScriptCounter returns a RedisCounter that runs IncrWindowScript through eval.
+func NewScriptCounter(eval ScriptEvaluator) (RedisCounter, error) {
+	if eval == nil {
+		return nil, fmt.Errorf("%w: script evaluator is required", ErrInvalidRate)
+	}
+	return &scriptCounter{eval: eval}, nil
+}
+
+func (c *scriptCounter) IncrWindow(ctx context.Context, key string, window time.Duration) (int64, error) {
+	ms := window.Milliseconds()
+	if ms < 1 {
+		ms = 1
+	}
+	res, err := c.eval.Eval(ctx, IncrWindowScript, []string{key}, ms)
+	if err != nil {
+		return 0, err
+	}
+	switch v := res.(type) {
+	case int64:
+		return v, nil
+	case int:
+		return int64(v), nil
+	default:
+		return 0, fmt.Errorf("middleware: unexpected rate limit script result %T", res)
+	}
 }
 
 // RedisRateLimit is a distributed rate limiter backed by RedisCounter.
@@ -62,14 +107,9 @@ func (l *TokenBucketLimiter) Allow(ctx context.Context, key string) (bool, error
 		key = "_"
 	}
 	rk := l.prefix + key
-	n, err := l.redis.Incr(ctx, rk)
+	n, err := l.redis.IncrWindow(ctx, rk, l.window)
 	if err != nil {
 		return false, err
-	}
-	if n == 1 {
-		if err := l.redis.Expire(ctx, rk, l.window); err != nil {
-			return false, err
-		}
 	}
 	return n <= l.limit, nil
 }
@@ -88,7 +128,7 @@ func (l *TokenBucketLimiter) Handler(keyFn RateLimitKeyFunc) gin.HandlerFunc {
 		if err != nil || !ok {
 			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
 				"code": errcode.LibRateLimit.Code,
-				"msg":  errcode.LibRateLimit.String(),
+				"msg":  core.Message(c, errcode.LibRateLimit),
 				"data": nil,
 			})
 			return

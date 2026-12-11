@@ -2,7 +2,9 @@ package core
 
 import (
 	"github.com/andywang2011/go-app-kit/def"
+	"github.com/andywang2011/go-app-kit/errcode"
 	"github.com/andywang2011/go-app-kit/locale"
+	goi18n "github.com/nicksnyder/go-i18n/v2/i18n"
 
 	"github.com/andywang2011/go-logging"
 	"github.com/gin-gonic/gin"
@@ -21,6 +23,17 @@ func Handle(h HandlerFunc) gin.HandlerFunc {
 		ctx := getContext(c)
 		h(ctx)
 	}
+}
+
+// Message is the translated text of err for this request, for middleware that
+// writes its own response (for example with a non-200 status).
+func Message(c *gin.Context, err *errcode.ErrCode) string {
+	if loc := getContext(c).Localizer; loc != nil {
+		if msg, e := loc.Localize(&goi18n.LocalizeConfig{MessageID: err.Key}); e == nil && msg != "" {
+			return msg
+		}
+	}
+	return err.String()
 }
 
 func getContext(c *gin.Context) *Context {
@@ -52,13 +65,16 @@ func getContext(c *gin.Context) *Context {
 }
 
 // resolveLanguage prefers the custom Language header, then Accept-Language,
-// then locale.DefaultLocale ("en").
+// then WithDefaultLanguage, then locale.DefaultLocale ("en").
 func resolveLanguage(c *gin.Context) string {
 	if lang := c.GetHeader(def.Language); len(lang) > 0 {
 		return locale.ParseAcceptLanguage(lang)
 	}
 	if accept := c.GetHeader("Accept-Language"); len(accept) > 0 {
 		return locale.ParseAcceptLanguage(accept)
+	}
+	if lang := c.GetString(ginKeyDefaultLang); lang != "" {
+		return lang
 	}
 	return locale.DefaultLocale
 }

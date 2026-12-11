@@ -3,6 +3,8 @@ package grpcx
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/andywang2011/go-app-kit/errcode"
@@ -82,5 +84,92 @@ func TestUnaryDeadline(t *testing.T) {
 		})
 	if err != nil || resp != "ok" {
 		t.Fatalf("live ctx: resp=%v err=%v", resp, err)
+	}
+}
+
+func TestMapError_DoesNotExposeDetail(t *testing.T) {
+	ec := errcode.WebInvalidParam.WithErr(errors.New("sql: secret-row"))
+	for name, in := range map[string]error{
+		"direct":  ec,
+		"wrapped": fmt.Errorf("handler: %w", ec),
+	} {
+		st, ok := status.FromError(MapError(in))
+		if !ok {
+			t.Fatalf("%s: not a status error", name)
+		}
+		if strings.Contains(st.Message(), "secret-row") {
+			t.Errorf("%s: gRPC message leaked detail: %q", name, st.Message())
+		}
+		if st.Code() != codes.InvalidArgument {
+			t.Errorf("%s: code = %v", name, st.Code())
+		}
+	}
+}
+
+// S-049: a recovered panic must reach the caller as a fixed Internal error, and
+// the stack must only go to the reporter (log).
+func TestUnaryRecovery_DoesNotExposeStack(t *testing.T) {
+	interceptor := UnaryRecovery()
+	_, err := interceptor(context.Background(), nil, &grpc.UnaryServerInfo{FullMethod: "/t"},
+		func(context.Context, interface{}) (interface{}, error) {
+			panic("boom-secret-value")
+		})
+	st, ok := status.FromError(err)
+	if !ok || st.Code() != codes.Internal {
+		t.Fatalf("recovery: %v", err)
+	}
+	if st.Message() != "internal error" {
+		t.Fatalf("message must be fixed, got %q", st.Message())
+	}
+	for _, leaked := range []string{"boom-secret-value", "goroutine", "recovery.go", ".go:"} {
+		if strings.Contains(st.Message(), leaked) {
+			t.Errorf("message leaked %q: %q", leaked, st.Message())
+		}
+	}
+}
+
+func TestUnaryRecoveryWithReporter_ReceivesPanicAndStack(t *testing.T) {
+	var gotName string
+	var gotVal any
+	var gotStack []byte
+	interceptor := UnaryRecoveryWithReporter(func(_ context.Context, name string, v any, stack []byte) {
+		gotName, gotVal, gotStack = name, v, stack
+	})
+	resp, err := interceptor(context.Background(), nil, &grpc.UnaryServerInfo{FullMethod: "/svc/Do"},
+		func(context.Context, interface{}) (interface{}, error) {
+			panic("boom")
+		})
+	if resp != nil || status.Code(err) != codes.Internal {
+		t.Fatalf("resp=%v err=%v", resp, err)
+	}
+	if gotName != "/svc/Do" || gotVal != "boom" || !strings.Contains(string(gotStack), "goroutine") {
+		t.Fatalf("reporter got name=%q val=%v stack=%q", gotName, gotVal, gotStack)
+	}
+}
+
+func TestUnaryRecovery_PassesThroughWithoutPanic(t *testing.T) {
+	interceptor := UnaryRecovery()
+	resp, err := interceptor(context.Background(), nil, &grpc.UnaryServerInfo{},
+		func(context.Context, interface{}) (interface{}, error) { return "ok", nil })
+	if resp != "ok" || err != nil {
+		t.Fatalf("resp=%v err=%v", resp, err)
+	}
+}
+
+func TestUnaryRecoveryWithReporter_NilReporterUsesDefault(t *testing.T) {
+	interceptor := UnaryRecoveryWithReporter(nil)
+	_, err := interceptor(context.Background(), nil, &grpc.UnaryServerInfo{FullMethod: "/t"},
+		func(context.Context, interface{}) (interface{}, error) { panic("x") })
+	if status.Code(err) != codes.Internal {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestUnaryRecovery_NilInfo(t *testing.T) {
+	interceptor := UnaryRecovery()
+	_, err := interceptor(context.Background(), nil, nil,
+		func(context.Context, interface{}) (interface{}, error) { panic("x") })
+	if status.Code(err) != codes.Internal {
+		t.Fatalf("err = %v", err)
 	}
 }

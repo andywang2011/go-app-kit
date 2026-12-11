@@ -27,14 +27,19 @@ var (
 	)
 )
 
+// unmatchedPathLabel is the path label for requests that match no route.
+const unmatchedPathLabel = "unmatched"
+
 // PrometheusRED records request rate, errors, and duration when metrics are enabled.
 func PrometheusRED() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()
 		c.Next()
+		// Unregistered paths share one fixed label: the raw URL is attacker
+		// controlled and would create an unbounded number of series.
 		path := c.FullPath()
 		if path == "" {
-			path = c.Request.URL.Path
+			path = unmatchedPathLabel
 		}
 		status := strconv.Itoa(c.Writer.Status())
 		method := c.Request.Method

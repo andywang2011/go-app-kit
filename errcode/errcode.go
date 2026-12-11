@@ -8,8 +8,8 @@
 //
 // # Transport status helpers (v2 additive)
 //
-// HTTPStatus and GRPCCode derive defaults from Code ranges; optional overrides
-// may be set via WithHTTPStatus / WithGRPCCode without breaking existing
+// GRPCCode derives defaults from Code ranges; optional overrides
+// may be set via WithGRPCCode without breaking existing
 // constructors. GRPC codes are int32 values matching google.golang.org/grpc/codes
 // (documented in grpc_codes.go) so this package does not import grpc.
 package errcode
@@ -29,18 +29,33 @@ type ErrCode struct {
 	Detail string                 `json:"-"` // debug-only detail
 	Args   map[string]interface{} `json:"-"` // i18n template args
 
-	httpStatus int   // optional HTTP status override; 0 = derive
-	grpcCode   int32 // optional gRPC code override; 0 with unset flag = derive
-	grpcSet    bool  // distinguishes explicit GRPC OK (0) from unset
+	grpcCode int32 // optional gRPC code override; 0 with unset flag = derive
+	grpcSet  bool  // distinguishes explicit GRPC OK (0) from unset
 }
 
 // Error returns the most descriptive non-empty text: Detail, then Msg, then Key.
+// The result may contain internal detail: log it, but do not return it to
+// callers (use PublicMessage).
 func (e *ErrCode) Error() string {
 	if e == nil {
 		return ""
 	}
 	if e.Detail != "" {
 		return e.Detail
+	}
+	if e.Msg != "" {
+		return e.Msg
+	}
+	return e.Key
+}
+
+// PublicMessage returns the text that is safe to hand to a remote caller: Msg,
+// then Key. It never returns Detail, which may carry database errors, file
+// paths or upstream URLs. Use it at transport boundaries (gRPC, MCP, HTTP);
+// Error keeps Detail for logs.
+func (e *ErrCode) PublicMessage() string {
+	if e == nil {
+		return ""
 	}
 	if e.Msg != "" {
 		return e.Msg
@@ -77,14 +92,13 @@ func (e *ErrCode) clone() *ErrCode {
 		return nil
 	}
 	return &ErrCode{
-		Code:       e.Code,
-		Key:        e.Key,
-		Msg:        e.Msg,
-		Detail:     e.Detail,
-		Args:       e.Args,
-		httpStatus: e.httpStatus,
-		grpcCode:   e.grpcCode,
-		grpcSet:    e.grpcSet,
+		Code:     e.Code,
+		Key:      e.Key,
+		Msg:      e.Msg,
+		Detail:   e.Detail,
+		Args:     e.Args,
+		grpcCode: e.grpcCode,
+		grpcSet:  e.grpcSet,
 	}
 }
 
@@ -113,14 +127,6 @@ func (e *ErrCode) WithErr(err error) *ErrCode {
 	return c
 }
 
-// WithHTTPStatus returns a copy that reports the given HTTP status from
-// HTTPStatus instead of the Code-range default.
-func (e *ErrCode) WithHTTPStatus(status int) *ErrCode {
-	c := e.clone()
-	c.httpStatus = status
-	return c
-}
-
 // WithGRPCCode returns a copy that reports the given gRPC status code
 // (google.golang.org/grpc/codes as int32) from GRPCCode.
 func (e *ErrCode) WithGRPCCode(code int32) *ErrCode {
@@ -128,28 +134,6 @@ func (e *ErrCode) WithGRPCCode(code int32) *ErrCode {
 	c.grpcCode = code
 	c.grpcSet = true
 	return c
-}
-
-// HTTPStatus returns the HTTP status associated with this error.
-// Override via WithHTTPStatus; otherwise defaults by Code range:
-//
-//	200          → 200
-//	1002         → 429 (rate limit)
-//	1001         → 404
-//	40001–40003  → 401 (auth / token)
-//	40107–40108  → 403 (permission / forbidden)
-//	40111        → 404
-//	40100–40199  → 400 (validation / client)
-//	40000–49999  → 400
-//	else         → 500
-func (e *ErrCode) HTTPStatus() int {
-	if e == nil {
-		return 500
-	}
-	if e.httpStatus != 0 {
-		return e.httpStatus
-	}
-	return defaultHTTPStatus(e.Code)
 }
 
 // GRPCCode returns the gRPC status code (int32, see grpc_codes.go) for this
@@ -172,29 +156,6 @@ func (e *ErrCode) GRPCCode() int32 {
 		return e.grpcCode
 	}
 	return defaultGRPCCode(e.Code)
-}
-
-func defaultHTTPStatus(code int) int {
-	switch {
-	case code == 200:
-		return 200
-	case code == 1002:
-		return 429
-	case code == 1001:
-		return 404
-	case code >= 40001 && code <= 40003:
-		return 401
-	case code == 40107 || code == 40108:
-		return 403
-	case code == 40111:
-		return 404
-	case code >= 40100 && code <= 40199:
-		return 400
-	case code >= 40000 && code <= 49999:
-		return 400
-	default:
-		return 500
-	}
 }
 
 func defaultGRPCCode(code int) int32 {

@@ -1,7 +1,9 @@
 package errcode
 
 import (
+	"errors"
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -72,46 +74,69 @@ func TestIsAndAsErrCode(t *testing.T) {
 	}
 }
 
-func TestHTTPStatusAndGRPCCodeDefaults(t *testing.T) {
+func TestGRPCCodeDefaults(t *testing.T) {
 	cases := []struct {
 		ec   *ErrCode
-		http int
 		grpc int32
 	}{
-		{WebInvalidParam, 400, GRPCInvalidArgument},
-		{WebTokenExpired, 401, GRPCUnauthenticated},
-		{WebRoleNoPermission, 403, GRPCPermissionDenied},
-		{WebNoRecord, 404, GRPCNotFound},
-		{LibRateLimit, 429, GRPCResourceExhausted},
-		{LibNoRoute, 404, GRPCNotFound},
-		{WebNetworkBusy, 400, GRPCFailedPrecondition},
-		{nil, 500, GRPCInternal},
+		{WebInvalidParam, GRPCInvalidArgument},
+		{WebTokenExpired, GRPCUnauthenticated},
+		{WebRoleNoPermission, GRPCPermissionDenied},
+		{WebNoRecord, GRPCNotFound},
+		{LibRateLimit, GRPCResourceExhausted},
+		{LibNoRoute, GRPCNotFound},
+		{WebNetworkBusy, GRPCFailedPrecondition},
+		{nil, GRPCInternal},
 	}
 	for _, tc := range cases {
-		if got := tc.ec.HTTPStatus(); got != tc.http {
-			t.Fatalf("%v HTTPStatus=%d want %d", tc.ec, got, tc.http)
-		}
 		if got := tc.ec.GRPCCode(); got != tc.grpc {
 			t.Fatalf("%v GRPCCode=%d want %d", tc.ec, got, tc.grpc)
 		}
 	}
 }
 
-func TestHTTPStatusAndGRPCCodeOverrides(t *testing.T) {
-	e := WebInvalidParam.WithHTTPStatus(422).WithGRPCCode(GRPCAborted)
-	if e.HTTPStatus() != 422 {
-		t.Fatalf("HTTP override: %d", e.HTTPStatus())
-	}
+func TestGRPCCodeOverride(t *testing.T) {
+	e := WebInvalidParam.WithGRPCCode(GRPCAborted)
 	if e.GRPCCode() != GRPCAborted {
 		t.Fatalf("gRPC override: %d", e.GRPCCode())
 	}
 	// WithDetail preserves overrides.
 	d := e.WithDetail("x")
-	if d.HTTPStatus() != 422 || d.GRPCCode() != GRPCAborted {
-		t.Fatalf("override lost after WithDetail: http=%d grpc=%d", d.HTTPStatus(), d.GRPCCode())
+	if d.GRPCCode() != GRPCAborted {
+		t.Fatalf("override lost after WithDetail: grpc=%d", d.GRPCCode())
 	}
 	ok := WebInvalidParam.WithGRPCCode(GRPCOK)
 	if ok.GRPCCode() != GRPCOK {
 		t.Fatalf("explicit OK should stick: %d", ok.GRPCCode())
+	}
+}
+
+func TestPublicMessageNeverReturnsDetail(t *testing.T) {
+	ec := WebInvalidParam.WithErr(errors.New("sql: secret-row"))
+	if ec.Error() != "sql: secret-row" {
+		t.Fatalf("Error() should keep Detail for logs: %q", ec.Error())
+	}
+	got := ec.PublicMessage()
+	if strings.Contains(got, "secret-row") {
+		t.Fatalf("PublicMessage leaked detail: %q", got)
+	}
+	if got == "" {
+		t.Fatal("PublicMessage must fall back to Msg or Key")
+	}
+}
+
+func TestPublicMessageFallbacks(t *testing.T) {
+	if got := (&ErrCode{Msg: "bad", Key: "k", Detail: "d"}).PublicMessage(); got != "bad" {
+		t.Fatalf("Msg first: %q", got)
+	}
+	if got := (&ErrCode{Key: "k", Detail: "d"}).PublicMessage(); got != "k" {
+		t.Fatalf("Key second: %q", got)
+	}
+	if got := (&ErrCode{Detail: "d"}).PublicMessage(); got != "" {
+		t.Fatalf("detail-only must be empty: %q", got)
+	}
+	var nilCode *ErrCode
+	if nilCode.PublicMessage() != "" {
+		t.Fatal("nil receiver")
 	}
 }

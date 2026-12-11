@@ -5,6 +5,8 @@ import (
 	"errors"
 
 	"github.com/andywang2011/go-app-kit/errcode"
+	"github.com/andywang2011/go-app-kit/internal/panicsafe"
+	logging "github.com/andywang2011/go-logging"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -12,8 +14,10 @@ import (
 )
 
 // MapError converts err to a gRPC status error. *errcode.ErrCode values use
-// GRPCCode() and Error(). Existing gRPC status errors pass through. Other
-// errors become codes.Unknown.
+// GRPCCode() and PublicMessage() (never Detail). Existing gRPC status errors pass through. Other
+// errors become codes.Unknown with a fixed "internal error" message: their text
+// may carry SQL, addresses or credentials. Return an ErrCode or a status error
+// to tell the caller something specific.
 func MapError(err error) error {
 	if err == nil {
 		return nil
@@ -22,9 +26,9 @@ func MapError(err error) error {
 		return st.Err()
 	}
 	if ec, ok := errcode.AsErrCode(err); ok {
-		return status.Error(codes.Code(ec.GRPCCode()), ec.Error())
+		return status.Error(codes.Code(ec.GRPCCode()), ec.PublicMessage())
 	}
-	return status.Error(codes.Unknown, err.Error())
+	return status.Error(codes.Unknown, panicsafe.PublicMessage)
 }
 
 // isStatusError reports whether err was produced by the grpc status package
@@ -36,7 +40,8 @@ func isStatusError(err error) bool {
 }
 
 // UnaryErrorMapper returns a unary interceptor that maps handler errors via
-// MapError. Successful responses are unchanged.
+// MapError. Errors whose text is withheld from the caller are logged here.
+// Successful responses are unchanged.
 func UnaryErrorMapper() grpc.UnaryServerInterceptor {
 	return func(
 		ctx context.Context,
@@ -45,6 +50,10 @@ func UnaryErrorMapper() grpc.UnaryServerInterceptor {
 		handler grpc.UnaryHandler,
 	) (interface{}, error) {
 		resp, err := handler(ctx, req)
-		return resp, MapError(err)
+		mapped := MapError(err)
+		if err != nil && status.Code(mapped) == codes.Unknown {
+			logging.NewV("grpc", "error_mapper", info.FullMethod).ErrorL("rpc handler error", nil, err.Error())
+		}
+		return resp, mapped
 	}
 }

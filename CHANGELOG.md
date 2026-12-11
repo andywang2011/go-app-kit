@@ -3,6 +3,46 @@
 
 ## [Unreleased]
 
+### Fixed (P2 review items)
+
+- Keyed rate limiter buckets are dropped once idle and capped at 100,000 keys (B81).
+- Rate limit responses carry the translated message instead of the i18n key (B84). New `core.Message`.
+- A client `X-Request-Id` is only used when it matches `[A-Za-z0-9._:-]{1,128}` (B56).
+- `InjectCoreDeps` accepts `core.WithDefaultLanguage` for requests without a language header (B65).
+
+### Changed (config reload)
+
+- S-063: a warning is logged when a `production` config is downloaded from Nacos over plain http.
+- S-064: `SetupViperFromPath` uses its own file watcher: a changed file is validated on the side and loaded only when it passes (no window with the bad config live, no rollback). **Behaviour change:** hooks set with `viper.OnConfigChange` are not called.
+
+### Fixed (CORS)
+
+- Default `Access-Control-Allow-Headers` includes `X-Requested-With` and `X-Reauth-Token`, which the admin console sends cross-origin.
+
+### Added
+
+- `lifecycle.Serve` (S-095): runs HTTP servers until a stop signal or a listener failure, drains them with `DrainTimeout` (default 30s), then closes dependencies with a separate, fresh `DepsTimeout` context (default 15s); a second signal calls `Exit(1)`; a listener failure takes the same graceful path and is returned in `Result.ListenErr` instead of `log.Fatal`. `lifecycle.CloseBounded` / `CloseTimeoutError` bound closers that take no context (`sql.DB.Close`, Kafka, ...) by a deadline.
+
+### Changed
+
+- **Breaking (0.x):** `middleware.RedisCounter` is now the single method `IncrWindow(ctx, key, window)` instead of `Incr` + `Expire` (S-065). The two-call form left a key without a TTL when `Expire` failed (or the process died in between), so the key counted up and returned 429 forever. Run the new exported `IncrWindowScript` (INCR, then PEXPIRE when the key is new or has no TTL) in one round trip, or wrap any Lua-capable client with `NewScriptCounter(ScriptEvaluator)`.
+
+### Security
+
+- `bootstrap.ValidateSecrets` matches placeholders case-insensitively and requires `jwt.secret` and `security.blind_index_key` to be at least 32 characters (SEC-008).
+- `locale.ParseAcceptLanguage` honours q values (I18-001).
+- **Breaking:** `errcode.ErrCode.HTTPStatus` / `WithHTTPStatus` are removed: the error envelope is always HTTP 200 and they had no effect (ARC-001).
+- **Breaking:** `middleware.LoggerDisableEncrypt` / `LoggerEnableEncrypt` are removed and `app.aes.disabled` is ignored: log masking cannot be switched off (SEC-007).
+- `grpcx.MapError` and `mcpx.ErrMap` no longer send the text of a plain (non-`ErrCode`, non-status) error to the caller; they return `internal error` (S-048). `grpcx.UnaryErrorMapper` logs the original. Behavior change: callers that relied on the text must return an `ErrCode` or a gRPC status error.
+- `bootstrap.IsPlaceholderSecret` (and so `ValidateSecrets`) treats a value wrapped in angle brackets, such as the template's `<运行 openssl rand -hex 32 生成>`, as a placeholder (S-013). Outside development a config copied verbatim from the repository template no longer passes for `jwt.secret`, `security.blind_index_key` or custom keys.
+- **Breaking (0.x):** `middleware.AccessWhitelist` (S-011). `NewAccessWhitelist` now returns `(*AccessWhitelist, error)`. `Enabled=true` is enforced in every environment, production included (it used to be skipped in production); `Enabled=false` never blocks, in every environment (testing used to enforce regardless). Entries are parsed as CIDRs (`10.0.0.0/8`, `2001:db8::/32`) or single IPs (treated as /32 or /128) and matched with `net/netip` instead of string equality; an invalid entry, an enabled whitelist with an empty list, or `Required=true` with `Enabled=false` makes the constructor return `ErrAccessWhitelistConfig`. New `AccessWhitelistConfig.Required` (viper `access_whitelist.required`), `AccessWhitelist.Enabled()`. A disabled whitelist writes one warning at construction.
+- `middleware.PrometheusRED` labels requests that match no route with the fixed `path="unmatched"` instead of the raw URL path (S-066), so scanners can no longer create unbounded `http_requests_total` / `http_request_duration_seconds` series. Dashboards or alerts that selected raw 404 paths must use `path="unmatched"`.
+- `errcode.ErrCode.PublicMessage()` added (S-048): Msg, then Key, never Detail. `grpcx.MapError` and `mcpx.ErrMap` now return `PublicMessage()` to callers instead of `Error()` (which still prefers Detail and remains for logs). Behavior change: gRPC status messages and MCP tool text no longer carry `WithDetail` / `WithErr` text.
+- `core.Context.Fail` includes the `detail` field only when `Env == def.EnvDevelopment`; an empty or unrecognised Env (for example `prod`, or a missing `InjectCoreDeps`) now hides it. Previously only the exact string `production` hid it.
+- Panic recovery no longer returns the stack (S-049). `grpcx.UnaryRecovery` answers `codes.Internal` with the fixed message `internal error`; `mcpx.Wrap` returns the text `internal error`. The panic value (only when it is JSON, redacted) and the stack go to the log. New `grpcx.UnaryRecoveryWithReporter`, `grpcx.PanicReporter` and `mcpx.WrapWithReporter` let callers supply their own reporter. Behavior change: callers that parsed `panic: ...` out of the response will no longer see it.
+- `bootstrap.SetupViperFromPath` validates `app.env` and secrets before it starts the file watcher, and every reload is validated again (S-064). A reload that fails `ValidateAppEnv` / `ValidateSecrets` is rejected and the previous valid config is read back into viper; previously the callback only logged a line.
+- Access-log redaction tests cover verification codes (`code`, `otp`) and OAuth `client_secret`; behavior comes from go-logging (S-047), so release go-logging first.
+
 ## [0.4.4] - 2026-11-30
 
 

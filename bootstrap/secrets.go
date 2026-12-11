@@ -39,6 +39,12 @@ var placeholderSecrets = map[string]struct{}{
 	"fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210": {},
 }
 
+// minSecretLength holds the shortest acceptable value of signing and index keys.
+var minSecretLength = map[string]int{
+	"jwt.secret":               32,
+	"security.blind_index_key": 32,
+}
+
 // ApplyEnvOverrides enables APP_* environment overrides for nested keys
 // (e.g. APP_MYSQL_DEFAULT_PASSWORD → mysql.default.password).
 func ApplyEnvOverrides() {
@@ -48,9 +54,15 @@ func ApplyEnvOverrides() {
 }
 
 // IsPlaceholderSecret reports whether v is empty or a known unsafe placeholder.
+//
+// A value wrapped in angle brackets ("<运行 openssl rand -hex 32 生成>") is the
+// repository template's "fill me in" marker and counts as a placeholder.
 func IsPlaceholderSecret(v string) bool {
-	_, ok := placeholderSecrets[strings.TrimSpace(v)]
-	return ok
+	v = strings.TrimSpace(v)
+	if _, ok := placeholderSecrets[strings.ToLower(v)]; ok {
+		return true
+	}
+	return len(v) >= 2 && strings.HasPrefix(v, "<") && strings.HasSuffix(v, ">")
 }
 
 // requiresSecretValidation validates secrets for testing/staging/production
@@ -68,6 +80,10 @@ func requiresSecretValidation(env string) bool {
 // environments. Logging AES masking was removed in go-logging v0.2; app.aes.key
 // is no longer required (mobile encrypt uses aes.backend.key / aes.frontend.key).
 func ValidateSecrets(env string, keys ...string) error {
+	return validateSecrets(viper.GetString, env, keys)
+}
+
+func validateSecrets(get func(string) string, env string, keys []string) error {
 	if !requiresSecretValidation(env) {
 		return nil
 	}
@@ -79,12 +95,13 @@ func ValidateSecrets(env string, keys ...string) error {
 		if key == "app.aes.key" {
 			continue
 		}
-		if IsPlaceholderSecret(viper.GetString(key)) {
+		v := get(key)
+		if IsPlaceholderSecret(v) || len(strings.TrimSpace(v)) < minSecretLength[key] {
 			missing = append(missing, key)
 		}
 	}
 	if len(missing) > 0 {
-		return fmt.Errorf("%s secrets missing or placeholder: %s (set via Nacos or APP_* env)", env, strings.Join(missing, ", "))
+		return fmt.Errorf("%s secrets missing, placeholder or too short: %s (set via Nacos or APP_* env)", env, strings.Join(missing, ", "))
 	}
 	return nil
 }

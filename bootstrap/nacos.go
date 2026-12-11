@@ -3,9 +3,14 @@ package bootstrap
 import (
 	"context"
 	"fmt"
+	"log"
 	"os"
+	"strings"
+
+	"github.com/andywang2011/go-app-kit/def"
 
 	libNacos "github.com/andywang2011/go-nacos"
+	"github.com/spf13/viper"
 )
 
 // NacosClient is the subset of the go-nacos client used by bootstrap (injectable for tests).
@@ -61,6 +66,9 @@ func SyncFromNacosContext(ctx context.Context, opts NacosOptions) error {
 	if err != nil {
 		return fmt.Errorf("bootstrap: nacos download: %w", err)
 	}
+	if plaintextNacosInProduction(cfg.Scheme, content) {
+		log.Printf("WARNING: production config is fetched from Nacos over plain http; credentials and secrets are readable on the network")
+	}
 	if err := libNacos.WriteConfigFile(opts.ConfigPath, []byte(content)); err != nil {
 		return fmt.Errorf("bootstrap: write config: %w", err)
 	}
@@ -71,6 +79,19 @@ func SyncFromNacosContext(ctx context.Context, opts NacosOptions) error {
 		}
 		return err
 	})
+}
+
+// plaintextNacosInProduction reports whether a production config travels unencrypted.
+func plaintextNacosInProduction(scheme, content string) bool {
+	if !strings.EqualFold(strings.TrimSpace(scheme), "http") {
+		return false
+	}
+	remote := viper.New()
+	remote.SetConfigType("yaml")
+	if err := remote.ReadConfig(strings.NewReader(content)); err != nil {
+		return false
+	}
+	return remote.GetString("app.env") == def.EnvProduction
 }
 
 func firstExistingFile(paths []string) (string, error) {
