@@ -7,7 +7,7 @@ Packages: `def`, `core`, `errcode`, `middleware`, `bootstrap`, `config`, `loggin
 ## Install
 
 ```bash
-go get github.com/andywang2011/go-app-kit@v0.1.0
+go get github.com/andywang2011/go-app-kit@latest
 ```
 
 ## Quick start
