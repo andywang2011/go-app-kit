@@ -29,7 +29,7 @@ func serveP2(h []gin.HandlerFunc, header http.Header) *httptest.ResponseRecorder
 
 // B56: a request id from the client is kept only when it is short and plain.
 func TestB56_RequestIDValidated(t *testing.T) {
-	for _, bad := range []string{strings.Repeat("a", 129), "a b", `x"}`, "id‮"} {
+	for _, bad := range []string{strings.Repeat("a", 129), "a b", `x"}`, "id\u202e"} {
 		got := serveP2([]gin.HandlerFunc{SetV}, http.Header{def.XRequestID: {bad}}).Body.String()
 		if got == bad || got == "" {
 			t.Errorf("%q kept as %q", bad, got)
@@ -43,7 +43,7 @@ func TestB56_RequestIDValidated(t *testing.T) {
 func p2Engine(t *testing.T) *libI18n.Engine {
 	t.Helper()
 	dir := t.TempDir()
-	for lang, text := range map[string]string{"en": "busy", "zh": "繁忙"} {
+	for lang, text := range map[string]string{"en": "busy", "zh": "\u7e41\u5fd9"} {
 		if err := os.WriteFile(filepath.Join(dir, lang+".json"), []byte(`[{"id":"web.lib_rate_limit","translation":"`+text+`"}]`), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -65,7 +65,7 @@ func TestB84_RateLimitMessageLocalized(t *testing.T) {
 	chain := []gin.HandlerFunc{InjectCoreDeps(p2Engine(t), "development", core.WithDefaultLanguage("zh")), rl}
 	serveP2(chain, nil)
 	w := serveP2(chain, nil)
-	if w.Code != http.StatusTooManyRequests || !strings.Contains(w.Body.String(), "繁忙") {
+	if w.Code != http.StatusTooManyRequests || !strings.Contains(w.Body.String(), "\u7e41\u5fd9") {
 		t.Fatalf("%d %s", w.Code, w.Body.String())
 	}
 }

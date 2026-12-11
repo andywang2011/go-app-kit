@@ -13,7 +13,8 @@ func TestWithFromContext(t *testing.T) {
 	if got := FromContext(context.Background()); got != DefaultLocale {
 		t.Fatalf("empty context: got %q", got)
 	}
-	if got := FromContext(nil); got != DefaultLocale {
+	var nilCtx context.Context
+	if got := FromContext(nilCtx); got != DefaultLocale {
 		t.Fatalf("nil context: got %q", got)
 	}
 	if got := FromContext(WithLocale(context.Background(), "")); got != DefaultLocale {

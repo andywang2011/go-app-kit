@@ -55,7 +55,7 @@ func ApplyEnvOverrides() {
 
 // IsPlaceholderSecret reports whether v is empty or a known unsafe placeholder.
 //
-// A value wrapped in angle brackets ("<运行 openssl rand -hex 32 生成>") is the
+// A value wrapped in angle brackets ("<run openssl rand -hex 32>") is the
 // repository template's "fill me in" marker and counts as a placeholder.
 func IsPlaceholderSecret(v string) bool {
 	v = strings.TrimSpace(v)

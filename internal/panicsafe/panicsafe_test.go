@@ -44,7 +44,8 @@ func TestFields_ErrorPanicValue(t *testing.T) {
 
 func TestLog_DoesNotPanic(t *testing.T) {
 	Log(context.Background(), "x", "boom", []byte("stack"))
-	Log(nil, "", nil, nil) //nolint:staticcheck // nil ctx is tolerated by logging.FromContext
+	var nilCtx context.Context
+	Log(nilCtx, "", nil, nil)
 }
 
 type stringerPanic struct{}

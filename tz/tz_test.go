@@ -7,7 +7,8 @@ import (
 )
 
 func TestWithFromContext(t *testing.T) {
-	if got := FromContext(nil); got != time.UTC {
+	var nilCtx context.Context
+	if got := FromContext(nilCtx); got != time.UTC {
 		t.Fatalf("nil context: %v", got)
 	}
 	if got := FromContext(context.Background()); got != time.UTC {

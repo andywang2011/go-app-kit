@@ -84,7 +84,7 @@ func TestServe_SignalDrainsServersThenClosesDeps(t *testing.T) {
 	}
 }
 
-// 排空超时之后，依赖关闭仍然拿到一个全新的、未过期的 context。
+// After the drain times out, dependency closing still gets a fresh, unexpired context.
 func TestServe_DepsGetFreshContextAfterDrainTimeout(t *testing.T) {
 	a := newFakeServer("a")
 	a.shutdownFn = func(ctx context.Context) error { <-ctx.Done(); return ctx.Err() }
@@ -143,7 +143,7 @@ func TestServe_DefaultTimeouts(t *testing.T) {
 	}
 }
 
-// 监听失败走同一条优雅关闭路径：其它 server 被排空、依赖被关闭、不会 os.Exit。
+// A listen failure takes the same graceful path: other servers drain, dependencies close, no os.Exit.
 func TestServe_ListenFailureRunsGracefulShutdown(t *testing.T) {
 	bad := newFakeServer("bad")
 	bad.failListen = errors.New("address already in use")
@@ -221,7 +221,8 @@ func TestCloseBounded(t *testing.T) {
 	if err := CloseBounded(context.Background(), "x", func() error { return boom }); !errors.Is(err, boom) {
 		t.Fatalf("err = %v", err)
 	}
-	if err := CloseBounded(nil, "x", func() error { return nil }); err != nil { //nolint:staticcheck // nil ctx is tolerated on purpose
+	var nilCtx context.Context
+	if err := CloseBounded(nilCtx, "x", func() error { return nil }); err != nil {
 		t.Fatalf("nil ctx: %v", err)
 	}
 
@@ -246,7 +247,7 @@ func TestCloseBounded(t *testing.T) {
 	}
 }
 
-// 即使 ctx 已经过期，closer 仍然会被调用（只是不再等它）。
+// The closer still runs when ctx has already expired; it is just not waited for.
 func TestCloseBounded_RunsFnEvenWhenContextAlreadyDone(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

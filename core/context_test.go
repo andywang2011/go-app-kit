@@ -112,7 +112,7 @@ func TestContextFailWithErrCode_UsesLocaleFromContext(t *testing.T) {
 	if key == "" {
 		t.Skip("WebTokenExpired has empty Key")
 	}
-	content := `[{"id":"` + key + `","translation":"令牌已过期"}]`
+	content := `[{"id":"` + key + `","translation":"` + "\u4ee4\u724c\u5df2\u8fc7\u671f" + `"}]`
 	if err := os.WriteFile(filepath.Join(dir, "zh.json"), []byte(content), 0644); err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +127,7 @@ func TestContextFailWithErrCode_UsesLocaleFromContext(t *testing.T) {
 	c.Localizer = goi18n.NewLocalizer(eng.Bundle, "en", "en") // stale localizer; FromContext should win
 	c.FailWithErrCode(errcode.WebTokenExpired, nil)
 	m := decode(t, w)
-	if m["msg"] != "令牌已过期" {
+	if m["msg"] != "\u4ee4\u724c\u5df2\u8fc7\u671f" {
 		t.Fatalf("msg = %v (Language=%q)", m["msg"], c.Language)
 	}
 }

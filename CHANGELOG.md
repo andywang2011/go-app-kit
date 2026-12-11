@@ -3,6 +3,12 @@
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-12
+
+### Security
+
+- Requires `go-nacos` v0.3.1 and `golang.org/x/net` 0.64.0 (GO-2026-7051). The `go` directive is now 1.27.5.
+
 ## [0.5.0] - 2026-12-11
 
 ### Fixed (P2 review items)
@@ -36,7 +42,7 @@
 - **Breaking:** `errcode.ErrCode.HTTPStatus` / `WithHTTPStatus` are removed: the error envelope is always HTTP 200 and they had no effect (ARC-001).
 - **Breaking:** `middleware.LoggerDisableEncrypt` / `LoggerEnableEncrypt` are removed and `app.aes.disabled` is ignored: log masking cannot be switched off (SEC-007).
 - `grpcx.MapError` and `mcpx.ErrMap` no longer send the text of a plain (non-`ErrCode`, non-status) error to the caller; they return `internal error` (S-048). `grpcx.UnaryErrorMapper` logs the original. Behavior change: callers that relied on the text must return an `ErrCode` or a gRPC status error.
-- `bootstrap.IsPlaceholderSecret` (and so `ValidateSecrets`) treats a value wrapped in angle brackets, such as the template's `<运行 openssl rand -hex 32 生成>`, as a placeholder (S-013). Outside development a config copied verbatim from the repository template no longer passes for `jwt.secret`, `security.blind_index_key` or custom keys.
+- `bootstrap.IsPlaceholderSecret` (and so `ValidateSecrets`) treats a value wrapped in angle brackets, such as the template's `<... openssl rand -hex 32 ...>` hint, as a placeholder (S-013). Outside development a config copied verbatim from the repository template no longer passes for `jwt.secret`, `security.blind_index_key` or custom keys.
 - **Breaking (0.x):** `middleware.AccessWhitelist` (S-011). `NewAccessWhitelist` now returns `(*AccessWhitelist, error)`. `Enabled=true` is enforced in every environment, production included (it used to be skipped in production); `Enabled=false` never blocks, in every environment (testing used to enforce regardless). Entries are parsed as CIDRs (`10.0.0.0/8`, `2001:db8::/32`) or single IPs (treated as /32 or /128) and matched with `net/netip` instead of string equality; an invalid entry, an enabled whitelist with an empty list, or `Required=true` with `Enabled=false` makes the constructor return `ErrAccessWhitelistConfig`. New `AccessWhitelistConfig.Required` (viper `access_whitelist.required`), `AccessWhitelist.Enabled()`. A disabled whitelist writes one warning at construction.
 - `middleware.PrometheusRED` labels requests that match no route with the fixed `path="unmatched"` instead of the raw URL path (S-066), so scanners can no longer create unbounded `http_requests_total` / `http_request_duration_seconds` series. Dashboards or alerts that selected raw 404 paths must use `path="unmatched"`.
 - `errcode.ErrCode.PublicMessage()` added (S-048): Msg, then Key, never Detail. `grpcx.MapError` and `mcpx.ErrMap` now return `PublicMessage()` to callers instead of `Error()` (which still prefers Detail and remains for logs). Behavior change: gRPC status messages and MCP tool text no longer carry `WithDetail` / `WithErr` text.
