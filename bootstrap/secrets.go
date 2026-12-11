@@ -80,6 +80,10 @@ func requiresSecretValidation(env string) bool {
 // environments. Logging AES masking was removed in go-logging v0.2; app.aes.key
 // is no longer required (mobile encrypt uses aes.backend.key / aes.frontend.key).
 func ValidateSecrets(env string, keys ...string) error {
+	return validateSecrets(viper.GetString, env, keys)
+}
+
+func validateSecrets(get func(string) string, env string, keys []string) error {
 	if !requiresSecretValidation(env) {
 		return nil
 	}
@@ -91,7 +95,7 @@ func ValidateSecrets(env string, keys ...string) error {
 		if key == "app.aes.key" {
 			continue
 		}
-		v := viper.GetString(key)
+		v := get(key)
 		if IsPlaceholderSecret(v) || len(strings.TrimSpace(v)) < minSecretLength[key] {
 			missing = append(missing, key)
 		}

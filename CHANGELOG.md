@@ -3,6 +3,10 @@
 
 ## [Unreleased]
 
+### Changed (config reload)
+
+- S-064: `SetupViperFromPath` uses its own file watcher: a changed file is validated on the side and loaded only when it passes (no window with the bad config live, no rollback). **Behaviour change:** hooks set with `viper.OnConfigChange` are not called.
+
 ### Fixed (CORS)
 
 - Default `Access-Control-Allow-Headers` includes `X-Requested-With` and `X-Reauth-Token`, which the admin console sends cross-origin.

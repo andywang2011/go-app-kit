@@ -4,10 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
-	"github.com/andywang2011/go-app-kit/def"
-
-	"github.com/fsnotify/fsnotify"
 	"github.com/spf13/viper"
 )
 
@@ -18,15 +16,6 @@ const (
 	badSecret = "app:\n  env: production\n  port: 9998\nmysql:\n  default:\n    password: changeme\njwt:\n  secret: jwt-two-strong-padded-to-32-characters\nsecurity:\n  blind_index_key: bik-two-strong-padded-to-32-characters\n"
 )
 
-// loadLikeWatcher mimics what viper's file watcher does before it calls the
-// OnConfigChange callback: re-read the file into the global viper.
-func loadLikeWatcher(t *testing.T) {
-	t.Helper()
-	if err := viper.ReadInConfig(); err != nil {
-		t.Fatalf("ReadInConfig: %v", err)
-	}
-}
-
 func writeConf(t *testing.T, path, content string) {
 	t.Helper()
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
@@ -34,106 +23,103 @@ func writeConf(t *testing.T, path, content string) {
 	}
 }
 
-func setupGuard(t *testing.T, initial string) (path string, guard func(fsnotify.Event)) {
+func setupReload(t *testing.T, initial string, keys ...string) (path string, reload func() error) {
 	t.Helper()
 	viper.Reset()
 	t.Cleanup(viper.Reset)
 	path = filepath.Join(t.TempDir(), "conf.yaml")
 	writeConf(t, path, initial)
 	viper.SetConfigFile(path)
-	loadLikeWatcher(t)
-	return path, newReloadGuard(path, nil)
+	if err := viper.ReadInConfig(); err != nil {
+		t.Fatal(err)
+	}
+	return path, func() error { return applyReload(path, keys) }
 }
 
-// S-064: a reload that fails app.env validation keeps the previous config.
-func TestReloadGuard_InvalidAppEnvKeepsPrevious(t *testing.T) {
-	path, guard := setupGuard(t, goodProd1)
-
-	writeConf(t, path, badEnv)
-	loadLikeWatcher(t)
-	if viper.GetString("app.env") != "prod" {
-		t.Fatal("precondition: bad file should have been loaded by the watcher")
-	}
-	guard(fsnotify.Event{Name: path})
-
-	if got := viper.GetString("app.env"); got != def.EnvProduction {
-		t.Fatalf("app.env = %q, want previous %q", got, def.EnvProduction)
-	}
-	if got := viper.GetInt("app.port"); got != 8001 {
-		t.Fatalf("app.port = %d, want previous 8001", got)
-	}
-}
-
-// A reload that leaves a placeholder secret in a production config is rejected.
-func TestReloadGuard_PlaceholderSecretKeepsPrevious(t *testing.T) {
-	path, guard := setupGuard(t, goodProd1)
-
-	writeConf(t, path, badSecret)
-	loadLikeWatcher(t)
-	guard(fsnotify.Event{Name: path})
-
-	if got := viper.GetString("mysql.default.password"); got != "pw-one-strong" {
-		t.Fatalf("password = %q, want previous", got)
-	}
-	if got := viper.GetInt("app.port"); got != 8001 {
-		t.Fatalf("app.port = %d, want previous 8001", got)
+// S-064: a file that fails validation never reaches the live config.
+func TestReload_InvalidFileIsNeverApplied(t *testing.T) {
+	for name, content := range map[string]string{"app.env": badEnv, "secret": badSecret, "yaml": "app: [", "empty": ""} {
+		path, reload := setupReload(t, goodProd1)
+		writeConf(t, path, content)
+		if err := reload(); err == nil {
+			t.Fatalf("%s: reload accepted", name)
+		}
+		if got := viper.GetInt("app.port"); got != 8001 {
+			t.Fatalf("%s: app.port = %d, want previous 8001", name, got)
+		}
+		if got := viper.GetString("mysql.default.password"); got != "pw-one-strong" {
+			t.Fatalf("%s: password = %q, want previous", name, got)
+		}
 	}
 }
 
-// A valid reload is applied and becomes the new rollback point.
-func TestReloadGuard_ValidChangeBecomesNewBaseline(t *testing.T) {
-	path, guard := setupGuard(t, goodProd1)
-
+func TestReload_ValidChangeIsApplied(t *testing.T) {
+	path, reload := setupReload(t, goodProd1)
 	writeConf(t, path, goodProd2)
-	loadLikeWatcher(t)
-	guard(fsnotify.Event{Name: path})
-	if got := viper.GetInt("app.port"); got != 8002 {
-		t.Fatalf("valid change not kept: port = %d", got)
+	if err := reload(); err != nil {
+		t.Fatal(err)
 	}
-
-	writeConf(t, path, badEnv)
-	loadLikeWatcher(t)
-	guard(fsnotify.Event{Name: path})
 	if got := viper.GetInt("app.port"); got != 8002 {
-		t.Fatalf("rolled back to %d, want the last valid (8002)", got)
-	}
-	if got := viper.GetString("mysql.default.password"); got != "pw-two-strong" {
-		t.Fatalf("password = %q, want last valid", got)
+		t.Fatalf("port = %d", got)
 	}
 }
 
-func TestReloadGuard_UnreadableFileKeepsPrevious(t *testing.T) {
-	path, guard := setupGuard(t, goodProd1)
+func TestReload_UnreadableFileKeepsPrevious(t *testing.T) {
+	path, reload := setupReload(t, goodProd1)
 	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
 	}
-	guard(fsnotify.Event{Name: path})
+	if err := reload(); err == nil {
+		t.Fatal("expected a read error")
+	}
 	if got := viper.GetInt("app.port"); got != 8001 {
 		t.Fatalf("app.port = %d, want previous", got)
 	}
 }
 
-func TestReloadGuard_CustomSecretKeys(t *testing.T) {
-	viper.Reset()
-	t.Cleanup(viper.Reset)
-	path := filepath.Join(t.TempDir(), "conf.yaml")
-	writeConf(t, path, "app:\n  env: production\ncustom:\n  key: good-value\n")
-	viper.SetConfigFile(path)
-	loadLikeWatcher(t)
-	guard := newReloadGuard(path, []string{"custom.key"})
-
+func TestReload_CustomSecretKeys(t *testing.T) {
+	path, reload := setupReload(t, "app:\n  env: production\ncustom:\n  key: good-value\n", "custom.key")
 	writeConf(t, path, "app:\n  env: production\ncustom:\n  key: changeme\n")
-	loadLikeWatcher(t)
-	guard(fsnotify.Event{Name: path})
+	if err := reload(); err == nil {
+		t.Fatal("placeholder accepted")
+	}
 	if got := viper.GetString("custom.key"); got != "good-value" {
 		t.Fatalf("custom.key = %q, want previous", got)
 	}
 }
 
-// SetupViperFromPath loads a valid production config. The file watcher it
+// The watcher picks up an atomic rename (how go-nacos writes the file).
+func TestWatchConfig_AppliesRenamedFile(t *testing.T) {
+	path, _ := setupReload(t, goodProd1)
+	results := make(chan error, 8)
+	stop, err := watchConfig(path, nil, func(err error) { results <- err })
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stop()
+	tmp := path + ".tmp"
+	writeConf(t, tmp, goodProd2)
+	if err := os.Rename(tmp, path); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-results:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("change not noticed")
+	}
+	stop()
+	if got := viper.GetInt("app.port"); got != 8002 {
+		t.Fatalf("port = %d", got)
+	}
+}
+
+// SetupViperFromPath loads a valid production config. The watcher it
 // starts is not exercised here: viper is not safe for concurrent use, so a test
 // that reads viper while the watcher goroutine reloads would race. The reload
-// logic is covered through newReloadGuard above.
+// logic is covered through applyReload and watchConfig above.
 func TestSetupViperFromPath_ValidProductionConfig(t *testing.T) {
 	viper.Reset()
 	t.Cleanup(viper.Reset)
