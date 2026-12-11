@@ -5,6 +5,7 @@
 
 ### Changed (config reload)
 
+- S-063: a warning is logged when a `production` config is downloaded from Nacos over plain http.
 - S-064: `SetupViperFromPath` uses its own file watcher: a changed file is validated on the side and loaded only when it passes (no window with the bad config live, no rollback). **Behaviour change:** hooks set with `viper.OnConfigChange` are not called.
 
 ### Fixed (CORS)
