@@ -4,13 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"sync"
 	"time"
 
+	"github.com/andywang2011/go-app-kit/core"
 	"github.com/andywang2011/go-app-kit/errcode"
 
 	"github.com/gin-gonic/gin"
-	"github.com/juju/ratelimit"
 )
 
 // ErrInvalidRate is returned (wrapped) by RateLimit when rate is not positive.
@@ -41,30 +40,17 @@ func RateLimitByKey(rate int64, keyFn RateLimitKeyFunc) (gin.HandlerFunc, error)
 		interval = time.Nanosecond // rate above 1e9/s: ratelimit panics on a zero interval
 	}
 
-	var (
-		mu      sync.Mutex
-		buckets = make(map[string]*ratelimit.Bucket)
-	)
-	getBucket := func(key string) *ratelimit.Bucket {
-		mu.Lock()
-		defer mu.Unlock()
-		if b, ok := buckets[key]; ok {
-			return b
-		}
-		b := ratelimit.NewBucket(interval, rate)
-		buckets[key] = b
-		return b
-	}
+	buckets := newBucketSet(rate, interval, maxRateLimitKeys)
 
 	return func(c *gin.Context) {
 		key := keyFn(c)
 		if key == "" {
 			key = c.ClientIP()
 		}
-		if getBucket(key).TakeAvailable(1) <= 0 {
+		if buckets.get(key).TakeAvailable(1) <= 0 {
 			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
 				"code": errcode.LibRateLimit.Code,
-				"msg":  errcode.LibRateLimit.String(),
+				"msg":  core.Message(c, errcode.LibRateLimit),
 				"data": nil,
 			})
 			return

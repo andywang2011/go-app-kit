@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/andywang2011/go-app-kit/core"
 	"github.com/andywang2011/go-app-kit/errcode"
 
 	"github.com/gin-gonic/gin"
@@ -127,7 +128,7 @@ func (l *TokenBucketLimiter) Handler(keyFn RateLimitKeyFunc) gin.HandlerFunc {
 		if err != nil || !ok {
 			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
 				"code": errcode.LibRateLimit.Code,
-				"msg":  errcode.LibRateLimit.String(),
+				"msg":  core.Message(c, errcode.LibRateLimit),
 				"data": nil,
 			})
 			return

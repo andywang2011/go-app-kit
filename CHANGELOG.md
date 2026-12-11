@@ -3,6 +3,13 @@
 
 ## [Unreleased]
 
+### Fixed (P2 review items)
+
+- Keyed rate limiter buckets are dropped once idle and capped at 100,000 keys (B81).
+- Rate limit responses carry the translated message instead of the i18n key (B84). New `core.Message`.
+- A client `X-Request-Id` is only used when it matches `[A-Za-z0-9._:-]{1,128}` (B56).
+- `InjectCoreDeps` accepts `core.WithDefaultLanguage` for requests without a language header (B65).
+
 ### Changed (config reload)
 
 - S-063: a warning is logged when a `production` config is downloaded from Nacos over plain http.
