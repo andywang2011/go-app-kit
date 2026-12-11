@@ -3,6 +3,8 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
 ### Fixed (P2 review items)
 
 - Keyed rate limiter buckets are dropped once idle and capped at 100,000 keys (B81).
