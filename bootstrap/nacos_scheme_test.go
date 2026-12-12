@@ -3,7 +3,7 @@ package bootstrap
 import "testing"
 
 // S-063: plain http to Nacos in production is allowed (internal networks) but warned about.
-func TestS063_PlaintextNacosWarning(t *testing.T) {
+func TestPlaintextNacosWarning(t *testing.T) {
 	cases := []struct {
 		scheme, content string
 		want            bool

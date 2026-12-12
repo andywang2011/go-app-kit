@@ -74,7 +74,7 @@ func (o Options) Validate() error {
 	return nil
 }
 
-// DefaultServiceRules returns common demo layering rules for ModulePath:
+// DefaultServiceRules returns layering rules for the common controller/service/repository/domain layout for ModulePath:
 // service must not import gin; repository must not import service/controller;
 // domain must not import gin/gorm/redis/wire.
 func DefaultServiceRules(modulePath string) []Rule {

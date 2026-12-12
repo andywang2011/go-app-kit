@@ -47,12 +47,12 @@ func nacosEnv(t *testing.T) (metaPath, confPath string) {
 		t.Fatal(err)
 	}
 	confPath = filepath.Join(dir, "conf.yaml")
-	t.Setenv(libNacos.EnvNamespace, "ns1")
-	t.Setenv(libNacos.EnvServer, "127.0.0.1")
-	t.Setenv(libNacos.EnvPort, "8848")
-	t.Setenv(libNacos.EnvUsername, "u")
-	t.Setenv(libNacos.EnvPassword, "p")
-	t.Setenv(libNacos.EnvSkip, "")
+	t.Setenv(EnvNacosNamespace, "ns1")
+	t.Setenv(EnvNacosServer, "127.0.0.1")
+	t.Setenv(EnvNacosPort, "8848")
+	t.Setenv(EnvNacosUsername, "u")
+	t.Setenv(EnvNacosPassword, "p")
+	t.Setenv(EnvNacosSkip, "")
 	return metaPath, confPath
 }
 
@@ -127,14 +127,14 @@ func TestSyncFromNacosContext_NilContextDefaults(t *testing.T) {
 func TestSyncFromNacosContext_Errors(t *testing.T) {
 	ctx := context.Background()
 	t.Run("skip", func(t *testing.T) {
-		t.Setenv(libNacos.EnvSkip, "Y")
+		t.Setenv(EnvNacosSkip, "Y")
 		if err := SyncFromNacosContext(ctx, NacosOptions{}); err != nil {
 			t.Fatal(err)
 		}
 	})
 	t.Run("missing namespace", func(t *testing.T) {
-		t.Setenv(libNacos.EnvSkip, "")
-		t.Setenv(libNacos.EnvNamespace, "")
+		t.Setenv(EnvNacosSkip, "")
+		t.Setenv(EnvNacosNamespace, "")
 		if err := SyncFromNacosContext(ctx, NacosOptions{}); err == nil {
 			t.Fatal("expected error")
 		}
@@ -147,7 +147,7 @@ func TestSyncFromNacosContext_Errors(t *testing.T) {
 	})
 	t.Run("bad env config", func(t *testing.T) {
 		meta, _ := nacosEnv(t)
-		t.Setenv(libNacos.EnvPort, "")
+		t.Setenv(EnvNacosPort, "")
 		if err := SyncFromNacosContext(ctx, NacosOptions{MetaPaths: []string{meta}}); err == nil {
 			t.Fatal("expected error")
 		}
@@ -238,5 +238,45 @@ func TestRunContext_NacosErrorStopsRun(t *testing.T) {
 	err := RunContext(context.Background(), Options{MetaPaths: []string{"/nonexistent/nacos.yaml"}})
 	if err == nil {
 		t.Fatal("expected nacos sync error")
+	}
+}
+
+func TestSyncFromNacosContext_InjectedGetenv(t *testing.T) {
+	dir := t.TempDir()
+	meta := filepath.Join(dir, "nacos.yaml")
+	if err := os.WriteFile(meta, []byte("ns1:\n  data_id: app.yaml\n  group: g\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	env := map[string]string{
+		EnvNacosNamespace: "ns1", EnvNacosServer: "nacos.example", EnvNacosPort: "8848",
+		EnvNacosUsername: "u", EnvNacosPassword: "p",
+	}
+	getenv := func(k string) string { return env[k] }
+	// The process environment must not matter: poison it.
+	t.Setenv(EnvNacosNamespace, "from-process-env")
+	t.Setenv(EnvNacosSkip, "Y")
+
+	fake := &fakeNacos{content: "app:\n  env: development\n"}
+	var got libNacos.Config
+	err := SyncFromNacosContext(context.Background(), NacosOptions{
+		Getenv:     getenv,
+		ConfigPath: filepath.Join(dir, "conf.yaml"),
+		MetaPaths:  []string{meta},
+		ClientFactory: func(c libNacos.Config) (NacosClient, error) {
+			got = c
+			return fake, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Address != "nacos.example" || got.NamespaceID != "ns1" || got.DataID != "app.yaml" || got.Password != "p" {
+		t.Fatalf("cfg = %+v", got)
+	}
+	if NacosSkipped(getenv, "") {
+		t.Fatal("injected env must win over the process env")
+	}
+	if !NacosSkipped(getenv, "Y") {
+		t.Fatal("flag Y must skip")
 	}
 }

@@ -3,6 +3,28 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-12
+
+### Changed (BREAKING)
+
+- `grpcx` and `telemetry` are now nested modules (`github.com/andywang2011/go-app-kit/grpcx`, `.../telemetry`); import paths are unchanged, but the root module no longer requires `google.golang.org/grpc` or OpenTelemetry. Services that use them must `go get` the nested modules.
+- `middleware.PrometheusRED` is replaced by `middleware.Metrics(HTTPMetrics)`. The Prometheus implementation is the new nested module `github.com/andywang2011/go-app-kit/prom` (`prom.New(registerer)` / `prom.MustNew`), which registers on a registerer you pass instead of the global default at import time. The root module no longer requires `prometheus/client_golang`.
+- `locale` moved to `github.com/andywang2011/go-i18n/locale`.
+
+### Changed
+
+- `archtest` docs and `DefaultServiceRules` no longer describe themselves as demo-specific.
+- `go` directive 1.27.5; tests that carried review ids were renamed; `examples`, CoC and CONTRIBUTING removed.
+
+### Removed (BREAKING)
+
+- `middleware.SetTimeZone` (it read `APP_TIMEZONE` on every request). Use `middleware.SetTimeZoneNamed(name)`; it now resolves the zone once at construction.
+- The `bootstrap` Nacos path no longer relies on go-nacos reading the environment: `NACOS_*` lookup moved into `bootstrap` (`NacosConfigFromEnv`, `NacosSkipped`, `NacosNamespace`, constants `EnvNacos*`) with an injectable `Getenv` on `Options` / `NacosOptions`. Requires the go-nacos release without `Env*` / `ShouldSkip`.
+
+### Changed
+
+- Uses `go-logging/redact` (`redact.Redactor`, `redact.NewDefaultRedactor`, `redact.SpreadMaps`) and `logging.Config.MaskFields` (renamed from `AESFields`). Requires the go-logging release that contains the `redact` subpackage.
+
 ## [0.5.1] - 2026-12-12
 
 ### Security

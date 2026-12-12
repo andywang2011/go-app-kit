@@ -6,7 +6,7 @@
 ## 定位
 
 - 独立 module `github.com/andywang2011/go-app-kit`：**Gin HTTP 服务公共底座**（请求上下文、统一响应/错误码、中间件、进程启动、日志链路对接、字段加密）。
-- 依赖 go-logging + go-libs + go-i18n + go-nacos；被 demo-admin-api / demo-app-api 直接依赖（demo 的 `core.Context`、`errcode`、`Module` 全部来自这里）。
+- 根 module 依赖 go-logging + go-libs + go-i18n（含 `locale`）+ go-nacos，不含 grpc / OTel / Prometheus；被 demo-admin-api / demo-app-api 直接依赖（demo 的 `core.Context`、`errcode`、`Module` 全部来自这里）。
 - 已发布 v0.2.0（demo 侧当前用 v0.3.0 线，以各 demo go.mod 为准）。
 
 ## Commands
@@ -23,10 +23,13 @@ go doc ./core   # 查子包 API，优先读 doc.go，不读实现
 | 根 `module.go` | `Module` 接口（Name/Enabled/Register）、`Closer` | demo 模块机制的事实源；Register 仅启动期调用一次 |
 | `core` | `Context`（Success/Fail/FailWithErrCode/SetSubject）、`Subject`、`Handle`、deps | 业务 controller 唯一入口类型 |
 | `errcode` | `ErrCode` 类型 + `AsErrCode` + Web*/Lib*/user 码 | demo 侧 errcode 包是其薄门面 |
-| `middleware` | recovery/logging/cors/安全头/限流/白名单/raw body/时区/Prometheus | `cache_raw_body_limit` 有上限约束 |
-| `bootstrap` | 进程启动与 graceful shutdown、nacos 接入、secrets 校验、viper | **文档化例外**：可读进程 env、可用 viper（仅 bootstrap 层） |
+| `middleware` | recovery/logging/cors/安全头/限流/白名单/raw body/时区/`Metrics`（`HTTPMetrics` 接口，无指标库依赖） | `cache_raw_body_limit` 有上限约束 |
+| `bootstrap` | 进程启动与 graceful shutdown、nacos 接入、secrets 校验、viper | **文档化例外**：可读进程 env（NACOS_* 经可注入 `Getenv`）、可用 viper（仅 bootstrap 层）；go-nacos 本身不读 env |
 | `config` | 配置加载辅助 | |
-| `logging` / `telemetry` | go-logging / OTel 对接封装 | |
+| `logging` | go-logging 对接封装 | |
+| `grpcx`（嵌套 module） | gRPC unary 拦截器 | 带 grpc 依赖，只有 RPC 服务才引入 |
+| `telemetry`（嵌套 module） | OTel 链路初始化（读 viper `app.otel.*`） | 带 OTel 依赖 |
+| `prom`（嵌套 module） | `middleware.HTTPMetrics` 的 Prometheus 实现（`New(reg)`，无全局注册） | 带 prometheus 依赖 |
 | `singleflight` / `def` | 进程内合并请求、公共常量 | |
 
 ## 设计约束（doc.go 为事实源）
@@ -44,4 +47,4 @@ go doc ./core   # 查子包 API，优先读 doc.go，不读实现
 
 ## 文档索引
 
-[doc.go](doc.go) · [README.md](README.md) · [CHANGELOG.md](CHANGELOG.md) · [examples/](examples/) · [../docs/GO_LIBS.md](../docs/GO_LIBS.md)
+[doc.go](doc.go) · [README.md](README.md) · [CHANGELOG.md](CHANGELOG.md) · example_test.go · [../docs/GO_LIBS.md](../docs/GO_LIBS.md)

@@ -36,21 +36,21 @@ func SyncFromNacos(opts NacosOptions) error {
 // SyncFromNacosContext downloads remote config and registers a watch that is
 // cancelled when ctx is done.
 func SyncFromNacosContext(ctx context.Context, opts NacosOptions) error {
-	if libNacos.ShouldSkip(opts.SkipNacosFlag) {
+	if NacosSkipped(opts.Getenv, opts.SkipNacosFlag) {
 		return nil
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	namespace := libNacos.NamespaceFromEnv()
+	namespace := NacosNamespace(opts.Getenv)
 	if namespace == "" {
-		return fmt.Errorf("bootstrap: %s is required", libNacos.EnvNamespace)
+		return fmt.Errorf("bootstrap: %s is required", EnvNacosNamespace)
 	}
 	metaPath, err := firstExistingFile(opts.MetaPaths)
 	if err != nil {
 		return err
 	}
-	cfg, err := libNacos.LoadConfigFromEnvAndMeta(metaPath, namespace)
+	cfg, err := NacosConfigFromEnv(opts.Getenv, metaPath, namespace)
 	if err != nil {
 		return fmt.Errorf("bootstrap: load nacos config: %w", err)
 	}

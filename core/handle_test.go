@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/andywang2011/go-app-kit/def"
-	"github.com/andywang2011/go-app-kit/locale"
+	"github.com/andywang2011/go-i18n/locale"
 
 	"github.com/gin-gonic/gin"
 )

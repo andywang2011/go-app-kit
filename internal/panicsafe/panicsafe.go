@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/andywang2011/go-logging"
+	"github.com/andywang2011/go-logging/redact"
 )
 
 // PublicMessage is the only text a remote caller receives for a recovered panic.
@@ -17,7 +18,7 @@ const PublicMessage = "internal error"
 // must not return the stack or the panic value to the caller.
 type Reporter func(ctx context.Context, name string, recovered any, stack []byte)
 
-var redactor = logging.NewDefaultRedactor()
+var redactor = redact.NewDefaultRedactor()
 
 // Fields builds the log record for a recovered panic.
 //

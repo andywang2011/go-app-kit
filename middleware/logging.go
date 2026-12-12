@@ -12,6 +12,7 @@ import (
 	"github.com/andywang2011/go-app-kit/errcode"
 
 	"github.com/andywang2011/go-logging"
+	"github.com/andywang2011/go-logging/redact"
 	"github.com/gin-gonic/gin"
 )
 
@@ -24,7 +25,7 @@ const (
 	ctxKeyLogDisablePrintBody = "disable_print_body" // whether to print body
 )
 
-var defaultLogRedactor logging.Redactor = logging.NewDefaultRedactor()
+var defaultLogRedactor redact.Redactor = redact.NewDefaultRedactor()
 
 // defaultSkipBodyPaths are endpoints whose (large/binary) request bodies are not
 // logged. Callers may override via SetSkipBodyPaths at startup.
@@ -111,7 +112,7 @@ func (w *BodyLogWriter) WriteString(s string) (int, error) {
 // redactQueryForLog flattens query values and redacts sensitive keys with the
 // default redactor.
 func redactQueryForLog(q url.Values) map[string]any {
-	return defaultLogRedactor.RedactMap(logging.SpreadMaps(q))
+	return defaultLogRedactor.RedactMap(redact.SpreadMaps(q))
 }
 
 // responseLogBody returns the redacted response body to log. Truncated bodies

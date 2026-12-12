@@ -3,14 +3,12 @@
 // APP_* environment overrides and validates app.env and production secrets.
 //
 // This package intentionally uses viper and reads environment variables: it is
-// the documented startup exception (analogous to go-nacos). Request-path kit
-// packages (core, errcode, middleware) never depend on it.
+// the documented startup exception (NACOS_* lookups go through the injectable
+// Getenv; go-nacos itself reads no environment). Request-path kit packages (core, errcode, middleware) never depend on it.
 package bootstrap
 
 import (
 	"context"
-
-	libNacos "github.com/andywang2011/go-nacos"
 )
 
 const (
@@ -30,6 +28,8 @@ type Options struct {
 	OnNacosChange func(error)
 	// ClientFactory overrides how the Nacos client is built (tests); nil uses go-nacos.
 	ClientFactory NacosClientFactory
+	// Getenv supplies the NACOS_* variables; nil uses os.Getenv.
+	Getenv Getenv
 	// SecretKeys overrides DefaultProdSecretKeys when non-empty (e.g. gRPC
 	// processes that validate grpc.auth.token instead of security.blind_index_key).
 	SecretKeys []string
@@ -62,13 +62,14 @@ func RunContext(ctx context.Context, opts Options) error {
 	if opts.MetaPaths == nil {
 		opts.MetaPaths = DefaultOptions().MetaPaths
 	}
-	if !opts.SkipNacos && !libNacos.ShouldSkip(opts.SkipNacosFlag) {
+	if !opts.SkipNacos && !NacosSkipped(opts.Getenv, opts.SkipNacosFlag) {
 		if err := SyncFromNacosContext(ctx, NacosOptions{
 			SkipNacosFlag: opts.SkipNacosFlag,
 			ConfigPath:    opts.ConfigPath,
 			MetaPaths:     opts.MetaPaths,
 			OnNacosChange: opts.OnNacosChange,
 			ClientFactory: opts.ClientFactory,
+			Getenv:        opts.Getenv,
 		}); err != nil {
 			return err
 		}
@@ -84,4 +85,6 @@ type NacosOptions struct {
 	OnNacosChange func(error)
 	// ClientFactory overrides how the Nacos client is built (tests); nil uses go-nacos.
 	ClientFactory NacosClientFactory
+	// Getenv supplies the NACOS_* variables; nil uses os.Getenv.
+	Getenv Getenv
 }

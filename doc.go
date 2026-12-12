@@ -23,9 +23,10 @@
 //     *gin.Context and middleware are Gin handlers.
 //   - viper in bootstrap/ and config/: the bootstrap and config packages may use
 //     github.com/spf13/viper for optional Load* helpers and process startup
-//     (loading conf.yaml, APP_* env overrides, Nacos sync). This mirrors the
-//     documented go-nacos env exception: it is confined to process startup and
-//     is never used by the request-path packages (core, errcode, middleware).
+//     (loading conf.yaml, APP_* and NACOS_* env overrides, Nacos sync). Environment
+//     access is confined to process startup, goes through an injectable Getenv
+//     for the Nacos variables, and is never used by the request-path packages
+//     (core, errcode, middleware). go-nacos itself reads no environment variable.
 //
 // # Packages
 //
@@ -36,12 +37,12 @@
 //   - bootstrap   process startup: viper + optional Nacos sync + secret checks
 //   - config      pure config structs and viper Load helpers (no service deps)
 //   - logging     process-level logging setup helpers
-//   - telemetry   optional tracing/metrics bootstrap helpers
+//   - telemetry   OpenTelemetry tracing bootstrap (nested module)
 //   - singleflight in-process request de-duplication
 //   - lifecycle   Application closer registry for graceful shutdown
-//   - locale      Accept-Language parsing and context locale
 //   - tz          request-scoped *time.Location on context
-//   - archtest    reusable Go layering import checks for demo services
-//   - grpcx       thin gRPC unary interceptors (recovery, err map, deadline)
+//   - archtest    reusable Go layering import checks for service modules
+//   - grpcx       thin gRPC unary interceptors (nested module)
+//   - prom        Prometheus implementation of middleware.HTTPMetrics (nested module)
 //   - mcpx        MCP-agnostic tool result / panic wrap helpers
 package appkit

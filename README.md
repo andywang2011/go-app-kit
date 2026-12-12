@@ -2,7 +2,7 @@
 
 Shared HTTP application kit for Gin services (context envelope, middleware, bootstrap, logging). Field encryption lives in `go-crypto/field`.
 
-Packages: `def`, `core`, `errcode`, `middleware`, `bootstrap`, `config`, `logging`, `telemetry`, `singleflight`, `lifecycle`, `locale`, `tz`, `archtest`, `grpcx`, `mcpx`; root `appkit` defines `Module` / `Closer`.
+Packages: `def`, `core`, `errcode`, `middleware`, `bootstrap`, `config`, `logging`, `singleflight`, `lifecycle`, `tz`, `archtest`, `mcpx`; nested modules (own `go.mod`, same import prefix): `grpcx` (gRPC), `telemetry` (OpenTelemetry), `prom` (Prometheus). `locale` moved to `go-i18n/locale`; root `appkit` defines `Module` / `Closer`.
 
 ## Install
 
@@ -28,10 +28,7 @@ fmt.Println(w.Code)
 
 ## Examples
 
-```bash
-cd examples
-go run .
-```
+Runnable examples are in `example_test.go` and render on pkg.go.dev.
 
 ## License
 

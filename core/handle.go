@@ -3,7 +3,7 @@ package core
 import (
 	"github.com/andywang2011/go-app-kit/def"
 	"github.com/andywang2011/go-app-kit/errcode"
-	"github.com/andywang2011/go-app-kit/locale"
+	"github.com/andywang2011/go-i18n/locale"
 	goi18n "github.com/nicksnyder/go-i18n/v2/i18n"
 
 	"github.com/andywang2011/go-logging"

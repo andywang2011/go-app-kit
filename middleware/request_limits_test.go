@@ -28,7 +28,7 @@ func serveP2(h []gin.HandlerFunc, header http.Header) *httptest.ResponseRecorder
 }
 
 // B56: a request id from the client is kept only when it is short and plain.
-func TestB56_RequestIDValidated(t *testing.T) {
+func TestRequestIDValidated(t *testing.T) {
 	for _, bad := range []string{strings.Repeat("a", 129), "a b", `x"}`, "id\u202e"} {
 		got := serveP2([]gin.HandlerFunc{SetV}, http.Header{def.XRequestID: {bad}}).Body.String()
 		if got == bad || got == "" {
@@ -57,7 +57,7 @@ func p2Engine(t *testing.T) *libI18n.Engine {
 
 // B84 + B65: the 429 message is translated, in the configured default language
 // when the request names none.
-func TestB84_RateLimitMessageLocalized(t *testing.T) {
+func TestRateLimitMessageLocalized(t *testing.T) {
 	rl, err := RateLimitByKey(1, ClientIPKey)
 	if err != nil {
 		t.Fatal(err)
@@ -71,7 +71,7 @@ func TestB84_RateLimitMessageLocalized(t *testing.T) {
 }
 
 // B81: idle buckets are dropped, so the map does not grow with every new key.
-func TestB81_IdleBucketsEvicted(t *testing.T) {
+func TestIdleBucketsEvicted(t *testing.T) {
 	b := newBucketSet(1000, time.Millisecond, 10)
 	for i := range 100 {
 		b.get(strings.Repeat("k", i+1))

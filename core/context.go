@@ -15,7 +15,7 @@ import (
 
 	"github.com/andywang2011/go-app-kit/def"
 	"github.com/andywang2011/go-app-kit/errcode"
-	"github.com/andywang2011/go-app-kit/locale"
+	"github.com/andywang2011/go-i18n/locale"
 
 	"github.com/andywang2011/go-logging"
 	"github.com/gin-gonic/gin"
