@@ -37,7 +37,7 @@ func RateLimitByKey(rate int64, keyFn RateLimitKeyFunc) (gin.HandlerFunc, error)
 	}
 	interval := time.Duration(int64(time.Second) / rate)
 	if interval <= 0 {
-		interval = time.Nanosecond // rate above 1e9/s: ratelimit panics on a zero interval
+		interval = time.Nanosecond // rate above 1e9/s
 	}
 
 	buckets := newBucketSet(rate, interval, maxRateLimitKeys)
@@ -47,7 +47,7 @@ func RateLimitByKey(rate int64, keyFn RateLimitKeyFunc) (gin.HandlerFunc, error)
 		if key == "" {
 			key = c.ClientIP()
 		}
-		if buckets.get(key).TakeAvailable(1) <= 0 {
+		if buckets.get(key).takeAvailable(1) <= 0 {
 			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
 				"code": errcode.LibRateLimit.Code,
 				"msg":  core.Message(c, errcode.LibRateLimit),
