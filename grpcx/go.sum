@@ -1,5 +1,5 @@
-github.com/andywang2011/go-app-kit v0.6.1 h1:jnJn09iiUVOY29eM4gqAmhd7HqfpXgeBVqNMPO2cS5U=
-github.com/andywang2011/go-app-kit v0.6.1/go.mod h1:OeXFVHNC5+6jva9r2dx9V98mBMli6yuK6sRLtIdzZ18=
+github.com/andywang2011/go-app-kit v0.6.2 h1:SHA8AAYizvtUta1S32oPkbJWUikjtfI/nok7yMmHMao=
+github.com/andywang2011/go-app-kit v0.6.2/go.mod h1:amx5Zdm9Wsbrb1dtrIzS7ARrDx+cmm2eKavnrAHLTGE=
 github.com/andywang2011/go-logging v0.5.1 h1:twuDsjjQmIpmMD9IuJH3S6kKF5DafcqYhFMZN6oXG04=
 github.com/andywang2011/go-logging v0.5.1/go.mod h1:BniVeg/zrb0tqcbt0jNfdvS3gGARxRX8B/a5leA9g0U=
 github.com/golang/protobuf v1.5.4 h1:i7eJL8qZTpSEXOPTxNKhASYpMn+8e5Q6AdndVa1dWek=

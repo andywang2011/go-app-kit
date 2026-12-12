@@ -3,7 +3,7 @@ module github.com/andywang2011/go-app-kit/grpcx
 go 1.27.5
 
 require (
-	github.com/andywang2011/go-app-kit v0.6.1
+	github.com/andywang2011/go-app-kit v0.6.2
 	github.com/andywang2011/go-logging v0.5.1
 	google.golang.org/grpc v1.85.0
 )
