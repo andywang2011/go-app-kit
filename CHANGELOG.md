@@ -3,6 +3,8 @@
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-12
+
 ### Changed
 
 - `middleware` rate limiting uses a small built-in token bucket instead of `github.com/juju/ratelimit`, which is LGPL-3.0 (with a linking exception that license scanners do not recognise). No behaviour change: a bucket starts full, gains one token per interval and is capped at its capacity. One dependency fewer.
