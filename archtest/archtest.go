@@ -188,7 +188,7 @@ type goFile struct {
 }
 
 func readModulePath(root string) (string, error) {
-	data, err := os.ReadFile(filepath.Join(root, "go.mod"))
+	data, err := os.ReadFile(filepath.Join(root, "go.mod")) //nolint:gosec // G304: root is the module root passed by the caller
 	if err != nil {
 		return "", fmt.Errorf("archtest: read go.mod: %w", err)
 	}
@@ -229,7 +229,7 @@ func collectGoFiles(root string, skipDirs map[string]bool, includeTests bool) ([
 		parts := strings.Split(rel, "/")
 		f, perr := parser.ParseFile(fset, path, nil, parser.ImportsOnly)
 		if perr != nil {
-			return nil
+			return nil //nolint:nilerr // unparsable files are skipped; the compiler reports them
 		}
 		gf := goFile{
 			rel:    rel,

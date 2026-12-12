@@ -26,7 +26,7 @@ var _ Doer = (*Group)(nil)
 func NewGroup() *Group { return &Group{} }
 
 // Do runs fn once for concurrent callers using the same key and shares the result.
-func (g *Group) Do(key string, fn func() (interface{}, error)) (v interface{}, err error, shared bool) {
+func (g *Group) Do(key string, fn func() (interface{}, error)) (v interface{}, err error, shared bool) { //nolint:revive // mirrors the golang.org/x/sync/singleflight signature
 	return g.g.Do(key, fn)
 }
 

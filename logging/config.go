@@ -1,3 +1,4 @@
+// Package logging bridges viper configuration to go-logging.
 package logging
 
 import (

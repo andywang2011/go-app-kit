@@ -68,7 +68,7 @@ func validateLoaded(get func(string) string, secretKeys []string) error {
 
 // applyReload validates file in a separate viper and only then loads it.
 func applyReload(file string, secretKeys []string) error {
-	content, err := os.ReadFile(file)
+	content, err := os.ReadFile(file) //nolint:gosec // G304: file is the config path chosen by the caller
 	if err != nil {
 		return err
 	}

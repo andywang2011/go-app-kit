@@ -57,7 +57,7 @@ func NewAccessWhitelist(env string, cfg AccessWhitelistConfig) (*AccessWhitelist
 	for _, raw := range cfg.CIDRs {
 		p, err := parseWhitelistEntry(raw)
 		if err != nil {
-			return nil, fmt.Errorf("%w: %v", ErrAccessWhitelistConfig, err)
+			return nil, fmt.Errorf("%w: %w", ErrAccessWhitelistConfig, err)
 		}
 		prefixes = append(prefixes, p)
 	}

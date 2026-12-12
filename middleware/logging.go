@@ -152,8 +152,8 @@ func logRequest(c *core.Context) {
 	if c.Logger == nil {
 		c.Logger = logging.New()
 	}
-	c.Logger.SetRequestID(c.GetString(def.XRequestID))
-	c.Logger.Setv1(c.GetString("v1"))
+	c.SetRequestID(c.GetString(def.XRequestID))
+	c.Setv1(c.GetString("v1"))
 
 	rawKB := len(rawBytes) / 1024
 	skipBody := shouldSkipBody(c.Request.URL.Path)

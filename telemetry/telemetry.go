@@ -1,3 +1,4 @@
+// Package telemetry initializes OpenTelemetry tracing for services built on the kit.
 package telemetry
 
 import (

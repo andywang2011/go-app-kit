@@ -114,7 +114,7 @@ func TestSyncFromNacosContext_NilContextDefaults(t *testing.T) {
 	meta, conf := nacosEnv(t)
 	fake := &fakeNacos{content: "a: 1\n"}
 	//lint:ignore SA1012 intentional nil context in test
-	err := SyncFromNacosContext(nil, NacosOptions{
+	err := SyncFromNacosContext(nil, NacosOptions{ //nolint:staticcheck // SA1012: intentional nil context in test
 		ConfigPath:    conf,
 		MetaPaths:     []string{meta},
 		ClientFactory: func(libNacos.Config) (NacosClient, error) { return fake, nil },

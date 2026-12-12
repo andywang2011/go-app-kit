@@ -22,8 +22,8 @@ type bucketSet struct {
 	swept    time.Time
 }
 
-func newBucketSet(rate int64, interval time.Duration, max int) *bucketSet {
-	return &bucketSet{rate: rate, interval: interval, max: max,
+func newBucketSet(rate int64, interval time.Duration, maxKeys int) *bucketSet {
+	return &bucketSet{rate: rate, interval: interval, max: maxKeys,
 		buckets: map[string]*ratelimit.Bucket{}, overflow: ratelimit.NewBucket(interval, rate)}
 }
 

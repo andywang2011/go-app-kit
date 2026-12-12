@@ -2,6 +2,7 @@ package appkit_test
 
 import (
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 
 	"github.com/andywang2011/go-app-kit/core"
@@ -18,7 +19,7 @@ func Example_middleware() {
 	}))
 
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest("GET", "/ping", nil)
+	req := httptest.NewRequest(http.MethodGet, "/ping", nil)
 	r.ServeHTTP(w, req)
 	fmt.Println(w.Code)
 	// Output: 200

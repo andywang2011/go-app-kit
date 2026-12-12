@@ -2,6 +2,7 @@ package grpcx
 
 import (
 	"context"
+	"errors"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -29,5 +30,5 @@ func UnaryDeadline() grpc.UnaryServerInterceptor {
 }
 
 func errorsIsDeadline(err error) bool {
-	return err == context.DeadlineExceeded
+	return errors.Is(err, context.DeadlineExceeded)
 }

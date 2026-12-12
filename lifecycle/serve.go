@@ -161,7 +161,7 @@ func Serve(servers []Server, closeDeps func(ctx context.Context) error, opt Serv
 // first. Closers such as sql.DB.Close or a Kafka client take no context and can
 // block forever; wrapping them keeps shutdown inside its deadline. fn keeps
 // running in its goroutine after a timeout. The error names the resource.
-func CloseBounded(ctx context.Context, name string, fn func() error) error {
+func CloseBounded(ctx context.Context, name string, fn func() error) error { //nolint:contextcheck // fn takes no context by design; ctx only bounds the wait
 	if fn == nil {
 		return nil
 	}

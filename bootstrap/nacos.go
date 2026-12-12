@@ -35,7 +35,7 @@ func SyncFromNacos(opts NacosOptions) error {
 
 // SyncFromNacosContext downloads remote config and registers a watch that is
 // cancelled when ctx is done.
-func SyncFromNacosContext(ctx context.Context, opts NacosOptions) error {
+func SyncFromNacosContext(ctx context.Context, opts NacosOptions) error { //nolint:contextcheck // the Nacos SDK calls it uses take no context
 	if NacosSkipped(opts.Getenv, opts.SkipNacosFlag) {
 		return nil
 	}

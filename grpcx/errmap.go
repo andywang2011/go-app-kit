@@ -26,7 +26,11 @@ func MapError(err error) error {
 		return st.Err()
 	}
 	if ec, ok := errcode.AsErrCode(err); ok {
-		return status.Error(codes.Code(ec.GRPCCode()), ec.PublicMessage())
+		code := ec.GRPCCode()
+		if code < 0 {
+			code = int32(codes.Unknown)
+		}
+		return status.Error(codes.Code(code), ec.PublicMessage()) //nolint:gosec // G115: negative values are mapped to Unknown above
 	}
 	return status.Error(codes.Unknown, panicsafe.PublicMessage)
 }
