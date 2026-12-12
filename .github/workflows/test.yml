@@ -26,7 +26,11 @@ jobs:
           go-version-file: ${{ matrix.module }}/go.mod
       # Test the nested module against this checkout, not the published root tag.
       - name: Local workspace
-        run: go work init . ./grpcx ./telemetry ./prom
+        run: |
+          go work init . ./grpcx ./telemetry ./prom
+          # Same replace as the monorepo go.work: the old monolithic genproto and the
+          # split genproto/googleapis/* modules both provide the same packages.
+          go work edit -replace google.golang.org/genproto=google.golang.org/genproto@v0.0.0-20240814211410-ddb44dafa142
       - name: Vet
         working-directory: ${{ matrix.module }}
         run: go vet ./...
