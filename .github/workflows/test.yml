@@ -16,7 +16,7 @@ jobs:
       matrix:
         module: [".", "grpcx", "telemetry", "prom"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with:
           go-version-file: ${{ matrix.module }}/go.mod
@@ -43,6 +43,6 @@ jobs:
   docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: README headings
         run: python3 scripts/check_readme_headings.py
