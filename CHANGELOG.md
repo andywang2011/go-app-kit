@@ -3,6 +3,10 @@
 
 ## [Unreleased]
 
+### Changed (BREAKING)
+
+- `config.LoadAccessWhitelistConfig` is removed so `config` no longer imports `middleware` (it is documented as pure config with no service dependencies). Nothing in this repo used it; build `middleware.AccessWhitelistConfig` from viper in the application.
+
 ## [0.6.2] - 2026-12-12
 
 ### Changed

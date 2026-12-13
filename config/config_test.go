@@ -39,15 +39,3 @@ func TestLoadAppConfigDefaults(t *testing.T) {
 		t.Fatalf("Rate = %d", cfg.RateLimit.Rate)
 	}
 }
-
-func TestLoadAccessWhitelistConfig(t *testing.T) {
-	viper.Reset()
-	t.Cleanup(viper.Reset)
-	viper.Set("access_whitelist.enabled", true)
-	viper.Set("access_whitelist.required", true)
-	viper.Set("access_whitelist.ip_list", []string{"127.0.0.1"})
-	cfg := LoadAccessWhitelistConfig()
-	if !cfg.Enabled || !cfg.Required || len(cfg.CIDRs) != 1 || cfg.CIDRs[0] != "127.0.0.1" {
-		t.Fatalf("cfg = %+v", cfg)
-	}
-}

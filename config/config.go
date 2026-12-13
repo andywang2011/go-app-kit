@@ -10,8 +10,6 @@ package config
 import (
 	"time"
 
-	"github.com/andywang2011/go-app-kit/middleware"
-
 	"github.com/spf13/viper"
 )
 
@@ -113,14 +111,4 @@ func LoadAppConfig() AppConfig {
 		cfg.Port = 8080
 	}
 	return cfg
-}
-
-// LoadAccessWhitelistConfig reads access_whitelist.* from viper into the
-// kit middleware config struct.
-func LoadAccessWhitelistConfig() middleware.AccessWhitelistConfig {
-	return middleware.AccessWhitelistConfig{
-		Enabled:  viper.GetBool("access_whitelist.enabled"),
-		Required: viper.GetBool("access_whitelist.required"),
-		CIDRs:    viper.GetStringSlice("access_whitelist.ip_list"),
-	}
 }
