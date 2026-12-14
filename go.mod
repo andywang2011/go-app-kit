@@ -3,13 +3,12 @@ module github.com/andywang2011/go-app-kit
 go 1.27.5
 
 require (
-	github.com/andywang2011/go-i18n v0.3.1
-	github.com/andywang2011/go-libs v0.4.1
-	github.com/andywang2011/go-logging v0.5.1
+	github.com/andywang2011/go-i18n v0.4.0
+	github.com/andywang2011/go-libs v0.5.0
+	github.com/andywang2011/go-logging v0.6.0
 	github.com/gin-gonic/gin v1.12.0
 	github.com/nicksnyder/go-i18n/v2 v2.7.0
 	github.com/pkg/errors v0.9.1
-	golang.org/x/sync v0.25.0
 )
 
 require (

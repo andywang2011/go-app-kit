@@ -3,6 +3,8 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-14
+
 ### Changed (BREAKING)
 
 - `bootstrap` is a nested module (`github.com/andywang2011/go-app-kit/bootstrap`) and `logging` moved into it as `bootstrap/logging`. The root module no longer requires go-nacos (nacos-sdk, Aliyun KMS, gRPC, ...), viper or fsnotify: 32 indirect requirements instead of ~95.
