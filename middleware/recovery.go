@@ -6,6 +6,7 @@ package middleware
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -14,7 +15,7 @@ import (
 	"github.com/andywang2011/go-logging"
 
 	"github.com/gin-gonic/gin"
-	"github.com/pkg/errors"
+	pkgerrors "github.com/pkg/errors"
 )
 
 // maxRecoveryBodyLogBytes caps the request body included in panic logs.
@@ -50,10 +51,15 @@ func recoveryLogFields(c *gin.Context) map[string]interface{} {
 func Recovery(c *gin.Context) {
 	defer func() {
 		if err := recover(); err != nil {
+			// net/http uses ErrAbortHandler to abort a response on purpose
+			// (for example a reverse proxy whose client went away): pass it on.
+			if e, ok := err.(error); ok && errors.Is(e, http.ErrAbortHandler) {
+				panic(err)
+			}
 			var errMsg string
 			switch e := err.(type) {
 			case error:
-				errMsg = fmt.Sprintf("%+v", errors.WithStack(e))
+				errMsg = fmt.Sprintf("%+v", pkgerrors.WithStack(e))
 			default:
 				errMsg = fmt.Sprintf("%v", err)
 			}

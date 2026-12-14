@@ -1,10 +1,10 @@
 package middleware
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/andywang2011/go-app-kit/core"
-	"github.com/andywang2011/go-app-kit/errcode"
 )
 
 const (
@@ -12,20 +12,18 @@ const (
 	DefaultTimeZone = "UTC"
 )
 
-// SetTimeZoneNamed returns middleware that pins the request zone to name
-// (empty → UTC). The zone is resolved once when the middleware is built; an
-// unknown name makes every request fail instead of silently using UTC.
-func SetTimeZoneNamed(name string) func(c *core.Context) {
+// NewTimeZone returns middleware that pins the request zone to name (empty →
+// UTC). An unknown name is a startup error, not a failure of every request.
+func NewTimeZone(name string) (func(c *core.Context), error) {
 	if name == "" {
 		name = DefaultTimeZone
 	}
 	loc, err := time.LoadLocation(name)
+	if err != nil {
+		return nil, fmt.Errorf("middleware: time zone %q: %w", name, err)
+	}
 	return func(c *core.Context) {
-		if err != nil {
-			c.FailWithErrCode(errcode.WebNetworkBusy, err.Error())
-			return
-		}
 		c.TimeLocal = loc
 		c.Next()
-	}
+	}, nil
 }

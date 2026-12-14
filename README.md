@@ -1,8 +1,8 @@
 # go-app-kit
 
-Shared HTTP application kit for Gin services (context envelope, middleware, bootstrap, logging). Field encryption lives in `go-crypto/field`.
+Shared HTTP application kit for Gin services (context envelope, error codes, middleware, lifecycle). Field encryption lives in `go-crypto/field`.
 
-Packages: `def`, `core`, `errcode`, `middleware`, `bootstrap`, `config`, `logging`, `singleflight`, `lifecycle`, `tz`, `archtest`, `mcpx`; nested modules (own `go.mod`, same import prefix): `grpcx` (gRPC), `telemetry` (OpenTelemetry), `prom` (Prometheus). `locale` moved to `go-i18n/locale`; root `appkit` defines `Module` / `Closer`.
+Packages: `def`, `core`, `errcode`, `middleware`, `singleflight`, `lifecycle`, `tz`, `archtest`, `mcpx`; nested modules (own `go.mod`, same import prefix): `bootstrap` (viper + Nacos startup, with `bootstrap/logging`), `grpcx` (gRPC), `telemetry` (OpenTelemetry), `prom` (Prometheus). `locale` moved to `go-i18n/locale`; root `appkit` defines `Module`.
 
 ## Install
 

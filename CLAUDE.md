@@ -5,8 +5,8 @@
 
 ## 定位
 
-- 独立 module `github.com/andywang2011/go-app-kit`：**Gin HTTP 服务公共底座**（请求上下文、统一响应/错误码、中间件、进程启动、日志链路对接、字段加密）。
-- 根 module 依赖 go-logging + go-libs + go-i18n（含 `locale`）+ go-nacos，不含 grpc / OTel / Prometheus；被 demo-admin-api / demo-app-api 直接依赖（demo 的 `core.Context`、`errcode`、`Module` 全部来自这里）。
+- 独立 module `github.com/andywang2011/go-app-kit`：**Gin HTTP 服务公共底座**（请求上下文、统一响应/通用错误码、中间件、生命周期）。
+- 根 module 只依赖 gin + go-logging + go-libs + go-i18n，不含 viper / nacos / grpc / OTel / Prometheus（都在嵌套 module）；被 demo-admin-api / demo-app-api 直接依赖（demo 的 `core.Context`、`errcode`、`Module` 全部来自这里）。
 - 已发布 v0.2.0（demo 侧当前用 v0.3.0 线，以各 demo go.mod 为准）。
 
 ## Commands
@@ -20,21 +20,20 @@ go doc ./core   # 查子包 API，优先读 doc.go，不读实现
 
 | 子包 | 能力 | 关键点 |
 |---|---|---|
-| 根 `module.go` | `Module` 接口（Name/Enabled/Register）、`Closer` | demo 模块机制的事实源；Register 仅启动期调用一次 |
+| 根 `module.go` | `Module` 接口（Name/Enabled/Register） | demo 模块机制的事实源；Register 仅启动期调用一次 |
 | `core` | `Context`（Success/Fail/FailWithErrCode/SetSubject）、`Subject`、`Handle`、deps | 业务 controller 唯一入口类型 |
-| `errcode` | `ErrCode` 类型 + `AsErrCode` + Web*/Lib*/user 码 | demo 侧 errcode 包是其薄门面 |
+| `errcode` | `ErrCode` 类型 + `AsErrCode` + 通用 Web*/Lib* 码 | 领域码（上传、内容审核、密码、验证码…）在应用侧 |
 | `middleware` | recovery/logging/cors/安全头/限流/白名单/raw body/时区/`Metrics`（`HTTPMetrics` 接口，无指标库依赖） | `cache_raw_body_limit` 有上限约束 |
-| `bootstrap` | 进程启动与 graceful shutdown、nacos 接入、secrets 校验、viper | **文档化例外**：可读进程 env（NACOS_* 经可注入 `Getenv`）、可用 viper（仅 bootstrap 层）；go-nacos 本身不读 env |
-| `config` | 配置加载辅助 | |
-| `logging` | go-logging 对接封装 | |
+| `bootstrap`（嵌套 module） | viper 加载 conf.yaml、APP_* 覆盖、Nacos 同步、热更新；校验由调用方 `Options.Validate` 注入（`All/OneOf/Unless/Secrets`）；`bootstrap/logging` 为 viper→go-logging 桥 | 唯一可读进程 env / 用 viper 的地方 |
 | `grpcx`（嵌套 module） | gRPC unary 拦截器 | 带 grpc 依赖，只有 RPC 服务才引入 |
 | `telemetry`（嵌套 module） | OTel 链路初始化（读 viper `app.otel.*`） | 带 OTel 依赖 |
 | `prom`（嵌套 module） | `middleware.HTTPMetrics` 的 Prometheus 实现（`New(reg)`，无全局注册） | 带 prometheus 依赖 |
-| `singleflight` / `def` | 进程内合并请求、公共常量 | |
+| `singleflight` / `def` | 进程内合并请求；语言码、header 名、request id | **不定义环境名**（应用自己的词汇） |
 
 ## 设计约束（doc.go 为事实源）
 
-- 除 bootstrap 外：无 viper、不读环境变量、无 `log.Fatal`、无包级单例。
+- 除 bootstrap 外：无 viper、不读环境变量、无 `log.Fatal`、无包级可变状态。
+- kit 不按 app.env 分支：需要环境差异的行为做成显式选项（`core.WithErrorDetail`、`bootstrap.Options.Validate`）。
 - 不 import demo-*；不映射具体业务错误码（Web*/Lib* 是通用码，业务码留在应用侧）。
 - 中间件/Context 行为是 demo 契约：改 `Success/Fail` 响应结构、`AsErrCode` 语义、`Module` 接口 = 破坏性变更，必须 CHANGELOG + major 并评估两个 demo API 的全部调用点。
 

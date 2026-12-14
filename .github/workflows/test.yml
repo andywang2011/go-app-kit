@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [".", "grpcx", "telemetry", "prom"]
+        module: [".", "bootstrap", "grpcx", "telemetry", "prom"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -27,7 +27,7 @@ jobs:
       # Test the nested module against this checkout, not the published root tag.
       - name: Local workspace
         run: |
-          go work init . ./grpcx ./telemetry ./prom
+          go work init . ./bootstrap ./grpcx ./telemetry ./prom
           # Same replace as the monorepo go.work: the old monolithic genproto and the
           # split genproto/googleapis/* modules both provide the same packages.
           go work edit -replace google.golang.org/genproto=google.golang.org/genproto@v0.0.0-20240814211410-ddb44dafa142

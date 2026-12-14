@@ -7,19 +7,18 @@ import (
 	"testing"
 
 	"github.com/andywang2011/go-app-kit/core"
-	"github.com/andywang2011/go-app-kit/def"
 
 	"github.com/gin-gonic/gin"
 )
 
-func newWhitelistRouter(t *testing.T, env string, cfg AccessWhitelistConfig, trusted []string) *gin.Engine {
+func newWhitelistRouter(t *testing.T, cfg AccessWhitelistConfig, trusted []string) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	if err := r.SetTrustedProxies(trusted); err != nil {
 		t.Fatal(err)
 	}
-	r.Use(core.Handle(newWL(t, env, cfg).Handle))
+	r.Use(core.Handle(newWL(t, cfg).Handle))
 	r.GET("/t", func(c *gin.Context) { c.Status(http.StatusNoContent) })
 	return r
 }
@@ -38,7 +37,7 @@ func doWhitelistReq(r *gin.Engine, remoteAddr string, headers map[string]string)
 func TestAccessWhitelist_ForgedXFFCannotBypass(t *testing.T) {
 	cfg := AccessWhitelistConfig{Enabled: true, CIDRs: []string{"10.0.0.1"}}
 	// No trusted proxies: forwarded headers must be ignored.
-	r := newWhitelistRouter(t, def.EnvTesting, cfg, nil)
+	r := newWhitelistRouter(t, cfg, nil)
 
 	w := doWhitelistReq(r, "203.0.113.9:1234", map[string]string{
 		"X-Forwarded-For":          "10.0.0.1",
@@ -51,7 +50,7 @@ func TestAccessWhitelist_ForgedXFFCannotBypass(t *testing.T) {
 
 func TestAccessWhitelist_AllowsWhitelistedRemoteIP(t *testing.T) {
 	cfg := AccessWhitelistConfig{Enabled: true, CIDRs: []string{"10.0.0.1"}}
-	r := newWhitelistRouter(t, def.EnvTesting, cfg, nil)
+	r := newWhitelistRouter(t, cfg, nil)
 
 	w := doWhitelistReq(r, "10.0.0.1:1234", nil)
 	if w.Code != http.StatusNoContent {
@@ -61,7 +60,7 @@ func TestAccessWhitelist_AllowsWhitelistedRemoteIP(t *testing.T) {
 
 func TestAccessWhitelist_TrustedProxyXFFHonored(t *testing.T) {
 	cfg := AccessWhitelistConfig{Enabled: true, CIDRs: []string{"10.0.0.1"}}
-	r := newWhitelistRouter(t, def.EnvTesting, cfg, []string{"192.0.2.1"})
+	r := newWhitelistRouter(t, cfg, []string{"192.0.2.1"})
 
 	w := doWhitelistReq(r, "192.0.2.1:1234", map[string]string{"X-Forwarded-For": "10.0.0.1"})
 	if w.Code != http.StatusNoContent {
@@ -71,7 +70,7 @@ func TestAccessWhitelist_TrustedProxyXFFHonored(t *testing.T) {
 
 func TestAccessWhitelist_UntrustedProxyXFFIgnored(t *testing.T) {
 	cfg := AccessWhitelistConfig{Enabled: true, CIDRs: []string{"10.0.0.1"}}
-	r := newWhitelistRouter(t, def.EnvTesting, cfg, []string{"192.0.2.1"})
+	r := newWhitelistRouter(t, cfg, []string{"192.0.2.1"})
 
 	w := doWhitelistReq(r, "198.51.100.7:1234", map[string]string{"X-Forwarded-For": "10.0.0.1"})
 	if w.Code == http.StatusNoContent {
@@ -79,31 +78,25 @@ func TestAccessWhitelist_UntrustedProxyXFFIgnored(t *testing.T) {
 	}
 }
 
-func TestAccessWhitelist_EnabledEnforcedInEveryEnv(t *testing.T) {
-	cfg := AccessWhitelistConfig{Enabled: true, CIDRs: []string{"10.0.0.1"}}
-	for _, env := range []string{def.EnvProduction, def.EnvStaging, def.EnvTesting, def.EnvDevelopment, "dev", ""} {
-		r := newWhitelistRouter(t, env, cfg, nil)
-		if w := doWhitelistReq(r, "203.0.113.9:1", nil); w.Code == http.StatusNoContent {
-			t.Fatalf("env=%q: non-whitelisted IP was allowed", env)
-		}
-		if w := doWhitelistReq(r, "10.0.0.1:1", nil); w.Code != http.StatusNoContent {
-			t.Fatalf("env=%q: whitelisted IP status=%d want 204", env, w.Code)
-		}
+func TestAccessWhitelist_EnabledEnforced(t *testing.T) {
+	r := newWhitelistRouter(t, AccessWhitelistConfig{Enabled: true, CIDRs: []string{"10.0.0.1"}}, nil)
+	if w := doWhitelistReq(r, "203.0.113.9:1", nil); w.Code == http.StatusNoContent {
+		t.Fatal("non-whitelisted IP was allowed")
+	}
+	if w := doWhitelistReq(r, "10.0.0.1:1", nil); w.Code != http.StatusNoContent {
+		t.Fatalf("whitelisted IP status=%d want 204", w.Code)
 	}
 }
 
 func TestAccessWhitelist_DisabledDoesNotBlock(t *testing.T) {
-	off := AccessWhitelistConfig{Enabled: false}
-	for _, env := range []string{def.EnvProduction, def.EnvStaging, def.EnvTesting, def.EnvDevelopment} {
-		if w := doWhitelistReq(newWhitelistRouter(t, env, off, nil), "203.0.113.9:1", nil); w.Code != http.StatusNoContent {
-			t.Fatalf("env=%q disabled status=%d want 204", env, w.Code)
-		}
+	if w := doWhitelistReq(newWhitelistRouter(t, AccessWhitelistConfig{}, nil), "203.0.113.9:1", nil); w.Code != http.StatusNoContent {
+		t.Fatalf("disabled status=%d want 204", w.Code)
 	}
 }
 
 func TestAccessWhitelist_CIDRMatching(t *testing.T) {
 	cfg := AccessWhitelistConfig{Enabled: true, CIDRs: []string{"10.0.0.0/8", "192.0.2.7", "2001:db8::/32", "2001:db9::1"}}
-	r := newWhitelistRouter(t, def.EnvProduction, cfg, nil)
+	r := newWhitelistRouter(t, cfg, nil)
 	allowed := []string{"10.1.2.3:1", "10.255.255.255:1", "192.0.2.7:1", "[2001:db8::5]:1", "[2001:db9::1]:1"}
 	denied := []string{"11.0.0.1:1", "192.0.2.8:1", "[2001:dba::1]:1", "[2001:db9::2]:1"}
 	for _, addr := range allowed {
@@ -119,9 +112,9 @@ func TestAccessWhitelist_CIDRMatching(t *testing.T) {
 }
 
 // newWL builds the middleware, failing the test on a constructor error.
-func newWL(t *testing.T, env string, cfg AccessWhitelistConfig) *AccessWhitelist {
+func newWL(t *testing.T, cfg AccessWhitelistConfig) *AccessWhitelist {
 	t.Helper()
-	m, err := NewAccessWhitelist(env, cfg)
+	m, err := NewAccessWhitelist(cfg)
 	if err != nil {
 		t.Fatalf("NewAccessWhitelist: %v", err)
 	}
@@ -139,7 +132,7 @@ func TestNewAccessWhitelist_RejectsBadConfig(t *testing.T) {
 		"required disabled":  {Enabled: false, Required: true, CIDRs: []string{"10.0.0.1"}},
 	}
 	for name, cfg := range cases {
-		m, err := NewAccessWhitelist(def.EnvProduction, cfg)
+		m, err := NewAccessWhitelist(cfg)
 		if err == nil || m != nil {
 			t.Errorf("%s: want error, got m=%v err=%v", name, m, err)
 			continue
@@ -152,7 +145,7 @@ func TestNewAccessWhitelist_RejectsBadConfig(t *testing.T) {
 
 func TestNewAccessWhitelist_AcceptsValidConfig(t *testing.T) {
 	cfg := AccessWhitelistConfig{Enabled: true, Required: true, CIDRs: []string{" 10.0.0.1 ", "10.1.2.3/8", "::1"}}
-	m, err := NewAccessWhitelist(def.EnvProduction, cfg)
+	m, err := NewAccessWhitelist(cfg)
 	if err != nil {
 		t.Fatalf("err=%v", err)
 	}
@@ -166,7 +159,7 @@ func TestNewAccessWhitelist_AcceptsValidConfig(t *testing.T) {
 	if nilWL.Enabled() {
 		t.Fatal("nil receiver must report disabled")
 	}
-	off, err := NewAccessWhitelist("dev", AccessWhitelistConfig{})
+	off, err := NewAccessWhitelist(AccessWhitelistConfig{})
 	if err != nil || off.Enabled() {
 		t.Fatalf("disabled config: enabled=%v err=%v", off.Enabled(), err)
 	}

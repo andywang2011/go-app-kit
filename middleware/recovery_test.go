@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -86,7 +87,7 @@ func TestRecovery_PanicReturns500(t *testing.T) {
 	r := gin.New()
 	r.Use(Recovery)
 	r.POST("/boom", func(c *gin.Context) { panic("boom") })
-	r.POST("/err", func(c *gin.Context) { panic(http.ErrAbortHandler) })
+	r.POST("/err", func(c *gin.Context) { panic(errors.New("boom err")) })
 	r.POST("/ok", func(c *gin.Context) { c.Status(http.StatusNoContent) })
 
 	for path, want := range map[string]int{
@@ -100,4 +101,18 @@ func TestRecovery_PanicReturns500(t *testing.T) {
 			t.Fatalf("%s status=%d want %d", path, w.Code, want)
 		}
 	}
+}
+
+// http.ErrAbortHandler is net/http's deliberate abort: Recovery passes it on.
+func TestRecovery_RepanicsErrAbortHandler(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.Use(Recovery)
+	r.GET("/abort", func(c *gin.Context) { panic(http.ErrAbortHandler) })
+	defer func() {
+		if v := recover(); v != http.ErrAbortHandler { //nolint:errorlint // sentinel identity
+			t.Fatalf("recovered %v, want http.ErrAbortHandler", v)
+		}
+	}()
+	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/abort", nil))
 }

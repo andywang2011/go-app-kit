@@ -9,8 +9,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/andywang2011/go-app-kit/def"
-
 	"github.com/fsnotify/fsnotify"
 	"github.com/spf13/viper"
 )
@@ -18,31 +16,13 @@ import (
 // DefaultRelationPath is the local application config file updated from Nacos.
 const DefaultRelationPath = "./config/conf.yaml"
 
-// ValidateAppEnv checks app.env against allowed values.
-func ValidateAppEnv(env string) error {
-	switch env {
-	case def.EnvDevelopment, def.EnvTesting, def.EnvStaging, def.EnvProduction:
-		return nil
-	default:
-		return &envError{env: env}
-	}
-}
-
-type envError struct{ env string }
-
-func (e *envError) Error() string { return "app.env is not correct: " + e.env }
-
-// SetupViperFromPath loads conf.yaml, validates app.env and secrets, then
-// watches the file for changes. APP_* overrides are applied and rejects
-// placeholder secrets for testing/staging/production (which expect
-// Nacos-provided config).
+// SetupViperFromPath loads conf.yaml from configDir, applies APP_* overrides,
+// runs validate (nil skips it), then watches the file for changes.
 //
-// A changed file is parsed and validated on the side with ValidateAppEnv and
-// ValidateSecrets, and loaded into viper only when it passes, so a torn or
-// malicious file is never live. Hooks registered with viper.OnConfigChange are
-// not called.
-// Optional secretKeys are forwarded to ValidateSecrets; empty uses DefaultProdSecretKeys.
-func SetupViperFromPath(configDir string, secretKeys ...string) error {
+// A changed file is parsed and validated on the side and loaded into viper only
+// when validate passes, so a torn or malicious file is never live. Hooks
+// registered with viper.OnConfigChange are not called.
+func SetupViperFromPath(configDir string, validate Validator) error {
 	viper.SetConfigName("conf")
 	viper.SetConfigType("yaml")
 	viper.AddConfigPath(configDir)
@@ -50,24 +30,22 @@ func SetupViperFromPath(configDir string, secretKeys ...string) error {
 		return err
 	}
 	ApplyEnvOverrides()
-	if err := validateLoaded(viper.GetString, secretKeys); err != nil {
+	if err := runValidate(validate, viper.GetString); err != nil {
 		return err
 	}
-	_, err := watchConfig(viper.ConfigFileUsed(), secretKeys, nil)
+	_, err := watchConfig(viper.ConfigFileUsed(), validate, nil)
 	return err
 }
 
-// validateLoaded runs the startup validation against a loaded config.
-func validateLoaded(get func(string) string, secretKeys []string) error {
-	env := get("app.env")
-	if err := ValidateAppEnv(env); err != nil {
-		return err
+func runValidate(validate Validator, get func(string) string) error {
+	if validate == nil {
+		return nil
 	}
-	return validateSecrets(get, env, secretKeys)
+	return validate(get)
 }
 
 // applyReload validates file in a separate viper and only then loads it.
-func applyReload(file string, secretKeys []string) error {
+func applyReload(file string, validate Validator) error {
 	content, err := os.ReadFile(file) //nolint:gosec // G304: file is the config path chosen by the caller
 	if err != nil {
 		return err
@@ -80,7 +58,7 @@ func applyReload(file string, secretKeys []string) error {
 	if err := candidate.ReadConfig(bytes.NewReader(content)); err != nil {
 		return err
 	}
-	if err := validateLoaded(candidate.GetString, secretKeys); err != nil {
+	if err := runValidate(validate, candidate.GetString); err != nil {
 		return err
 	}
 	viper.SetConfigType("yaml")
@@ -89,7 +67,7 @@ func applyReload(file string, secretKeys []string) error {
 
 // watchConfig reloads file when it is written, replaced, or (mounted config
 // maps) its symlink target changes. onReload, if set, gets each result.
-func watchConfig(file string, secretKeys []string, onReload func(error)) (stop func(), err error) {
+func watchConfig(file string, validate Validator, onReload func(error)) (stop func(), err error) {
 	watcher, err := fsnotify.NewWatcher()
 	if err != nil {
 		return nil, fmt.Errorf("bootstrap: config watcher: %w", err)
@@ -115,7 +93,7 @@ func watchConfig(file string, secretKeys []string, onReload func(error)) (stop f
 					continue
 				}
 				target = current
-				err := applyReload(file, secretKeys)
+				err := applyReload(file, validate)
 				if err != nil {
 					log.Printf("Config reload rejected, keeping previous config: %v", err)
 				} else {

@@ -46,6 +46,4 @@ func NewSecurityHeaders(cfg SecurityHeadersConfig) func(c *core.Context) {
 }
 
 // SecurityHeaders is the default security headers middleware.
-func SecurityHeaders(c *core.Context) {
-	NewSecurityHeaders(DefaultSecurityHeadersConfig())(c)
-}
+var SecurityHeaders = NewSecurityHeaders(DefaultSecurityHeadersConfig())

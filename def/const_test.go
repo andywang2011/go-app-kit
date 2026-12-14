@@ -6,20 +6,6 @@ import (
 	"github.com/andywang2011/go-app-kit/def"
 )
 
-func TestEnvironmentConstants(t *testing.T) {
-	cases := map[string]string{
-		"production":  def.EnvProduction,
-		"development": def.EnvDevelopment,
-		"testing":     def.EnvTesting,
-		"staging":     def.EnvStaging,
-	}
-	for want, got := range cases {
-		if got != want {
-			t.Fatalf("env constant: want %q, got %q", want, got)
-		}
-	}
-}
-
 func TestLanguageConstants(t *testing.T) {
 	if def.Language != "Language" {
 		t.Fatalf("Language header: %q", def.Language)

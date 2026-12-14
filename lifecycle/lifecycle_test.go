@@ -63,3 +63,11 @@ func TestNilApplication(t *testing.T) {
 		t.Fatalf("nil Shutdown: %v", err)
 	}
 }
+
+func TestShutdownKeepsCauses(t *testing.T) {
+	app := New()
+	app.Register("db", func(context.Context) error { return context.DeadlineExceeded })
+	if err := app.Shutdown(context.Background()); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("cause lost: %v", err)
+	}
+}

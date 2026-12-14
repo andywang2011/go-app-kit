@@ -40,16 +40,14 @@ type AccessWhitelistConfig struct {
 // a reverse proxy must configure gin.Engine.SetTrustedProxies accordingly;
 // otherwise forged X-Forwarded-For headers cannot influence the result.
 type AccessWhitelist struct {
-	env      string
 	enabled  bool
 	prefixes []netip.Prefix
 }
 
-// NewAccessWhitelist creates IP whitelist middleware from the given env and
-// config. It returns ErrAccessWhitelistConfig when an entry is not a valid IP or
+// NewAccessWhitelist creates IP whitelist middleware from cfg. It returns ErrAccessWhitelistConfig when an entry is not a valid IP or
 // CIDR, when Enabled has an empty list (it would lock everybody out), or when
 // Required is set but Enabled is not. A disabled whitelist is logged once.
-func NewAccessWhitelist(env string, cfg AccessWhitelistConfig) (*AccessWhitelist, error) {
+func NewAccessWhitelist(cfg AccessWhitelistConfig) (*AccessWhitelist, error) {
 	if cfg.Required && !cfg.Enabled {
 		return nil, fmt.Errorf("%w: access_whitelist.required is set but access_whitelist.enabled is false", ErrAccessWhitelistConfig)
 	}
@@ -64,10 +62,10 @@ func NewAccessWhitelist(env string, cfg AccessWhitelistConfig) (*AccessWhitelist
 	if cfg.Enabled && len(prefixes) == 0 {
 		return nil, fmt.Errorf("%w: access_whitelist.enabled is true but ip_list is empty", ErrAccessWhitelistConfig)
 	}
-	if !cfg.Enabled && logging.IsSetup {
-		logging.New().Warn("access whitelist is disabled; every client IP is accepted", env, nil)
+	if !cfg.Enabled && logging.IsSetup() {
+		logging.New().Warn("access whitelist is disabled; every client IP is accepted", nil, nil)
 	}
-	return &AccessWhitelist{env: env, enabled: cfg.Enabled, prefixes: prefixes}, nil
+	return &AccessWhitelist{enabled: cfg.Enabled, prefixes: prefixes}, nil
 }
 
 // parseWhitelistEntry accepts "ip" or "ip/len" and returns a masked prefix.

@@ -29,7 +29,7 @@ func Handle(h HandlerFunc) gin.HandlerFunc {
 // writes its own response (for example with a non-200 status).
 func Message(c *gin.Context, err *errcode.ErrCode) string {
 	if loc := getContext(c).Localizer; loc != nil {
-		if msg, e := loc.Localize(&goi18n.LocalizeConfig{MessageID: err.Key}); e == nil && msg != "" {
+		if msg, e := loc.Localize(&goi18n.LocalizeConfig{MessageID: err.Key, TemplateData: err.Args}); e == nil && msg != "" {
 			return msg
 		}
 	}
@@ -50,10 +50,10 @@ func getContext(c *gin.Context) *Context {
 	logger.Setv1(c.GetString("v1"))
 
 	context := &Context{
-		Env:      appEnvFromGin(c),
-		Context:  c,
-		Logger:   logger,
-		Language: lang,
+		ExposeErrorDetail: c.GetBool(ginKeyErrorDetail),
+		Context:           c,
+		Logger:            logger,
+		Language:          lang,
 	}
 
 	if engine := i18nEngineFromGin(c); engine != nil {

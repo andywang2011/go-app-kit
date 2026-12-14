@@ -17,6 +17,8 @@ type CORSConfig struct {
 }
 
 // DefaultCORSConfig is safe for local development with common localhost origins.
+// It allows only standard headers plus the kit's Language and X-Request-Id;
+// append your own (for example a custom token header) to AllowHeaders.
 func DefaultCORSConfig() CORSConfig {
 	return CORSConfig{
 		AllowOrigins: []string{
@@ -26,7 +28,7 @@ func DefaultCORSConfig() CORSConfig {
 			"http://127.0.0.1:5173",
 		},
 		AllowCredentials: true,
-		AllowHeaders:     "Authorization, Authorization-Token, Authorization-AppKey, Content-Type, Language, X-Request-Id, X-Requested-With, X-Reauth-Token",
+		AllowHeaders:     "Authorization, Content-Type, Accept-Language, Language, X-Request-Id, X-Requested-With",
 		AllowMethods:     "GET, POST, OPTIONS, PUT, DELETE, PATCH",
 	}
 }
@@ -72,6 +74,4 @@ func NewCORS(cfg CORSConfig) func(c *core.Context) {
 }
 
 // CORS is the default development CORS middleware (localhost whitelist, not *).
-func CORS(c *core.Context) {
-	NewCORS(DefaultCORSConfig())(c)
-}
+var CORS = NewCORS(DefaultCORSConfig())

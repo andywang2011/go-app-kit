@@ -32,9 +32,9 @@ func (f *fakeRedis) IncrWindow(_ context.Context, key string, window time.Durati
 	return f.vals[key], nil
 }
 
-func TestTokenBucketLimiterAllow(t *testing.T) {
+func TestWindowLimiterAllow(t *testing.T) {
 	r := newFakeRedis()
-	lim, err := NewTokenBucketLimiter(r, 2, time.Minute, "t:")
+	lim, err := NewWindowLimiter(r, WindowLimitConfig{Limit: 2, Window: time.Minute, Prefix: "t:"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,9 +60,9 @@ func TestTokenBucketLimiterAllow(t *testing.T) {
 	}
 }
 
-func TestTokenBucketLimiterHandler(t *testing.T) {
+func TestWindowLimiterHandler(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	lim, err := NewTokenBucketLimiter(newFakeRedis(), 1, time.Minute, "")
+	lim, err := NewWindowLimiter(newFakeRedis(), WindowLimitConfig{Limit: 1, Window: time.Minute, Prefix: ""})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,14 +84,14 @@ func TestTokenBucketLimiterHandler(t *testing.T) {
 	}
 }
 
-func TestNewTokenBucketLimiterValidation(t *testing.T) {
-	if _, err := NewTokenBucketLimiter(nil, 1, time.Second, ""); err == nil {
+func TestNewWindowLimiterValidation(t *testing.T) {
+	if _, err := NewWindowLimiter(nil, WindowLimitConfig{Limit: 1, Window: time.Second, Prefix: ""}); err == nil {
 		t.Fatal("nil redis")
 	}
-	if _, err := NewTokenBucketLimiter(newFakeRedis(), 0, time.Second, ""); err == nil {
+	if _, err := NewWindowLimiter(newFakeRedis(), WindowLimitConfig{Limit: 0, Window: time.Second, Prefix: ""}); err == nil {
 		t.Fatal("bad limit")
 	}
-	if _, err := NewTokenBucketLimiter(newFakeRedis(), 1, 0, ""); err == nil {
+	if _, err := NewWindowLimiter(newFakeRedis(), WindowLimitConfig{Limit: 1, Window: 0, Prefix: ""}); err == nil {
 		t.Fatal("bad window")
 	}
 }
@@ -111,9 +111,9 @@ func (f *flakyRedis) IncrWindow(ctx context.Context, key string, window time.Dur
 }
 
 // S-065: a failed call followed by a successful one leaves the key with a TTL.
-func TestTokenBucketLimiter_FailureDoesNotLeaveKeyWithoutTTL(t *testing.T) {
+func TestWindowLimiter_FailureDoesNotLeaveKeyWithoutTTL(t *testing.T) {
 	r := &flakyRedis{fakeRedis: newFakeRedis()}
-	lim, err := NewTokenBucketLimiter(r, 100, time.Minute, "t:")
+	lim, err := NewWindowLimiter(r, WindowLimitConfig{Limit: 100, Window: time.Minute, Prefix: "t:"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,17 +131,33 @@ func TestTokenBucketLimiter_FailureDoesNotLeaveKeyWithoutTTL(t *testing.T) {
 	}
 }
 
-func TestTokenBucketLimiter_HandlerRejectsOnRedisError(t *testing.T) {
+func TestWindowLimiter_HandlerRejectsOnRedisError(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := &flakyRedis{fakeRedis: newFakeRedis()}
-	lim, _ := NewTokenBucketLimiter(r, 100, time.Minute, "")
+	lim, _ := NewWindowLimiter(r, WindowLimitConfig{Limit: 100, Window: time.Minute, Prefix: ""})
 	e := gin.New()
 	e.Use(lim.Handler(nil))
 	e.GET("/t", func(c *gin.Context) { c.Status(http.StatusNoContent) })
 	w := httptest.NewRecorder()
 	e.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/t", nil))
-	if w.Code != http.StatusTooManyRequests {
-		t.Fatalf("fail-closed expected, got %d", w.Code)
+	if w.Code != http.StatusServiceUnavailable {
+		t.Fatalf("fail-closed 503 expected, got %d", w.Code)
+	}
+}
+
+func TestWindowLimiter_FailOpenAndOnError(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	var seen int
+	lim, _ := NewWindowLimiter(&flakyRedis{fakeRedis: newFakeRedis()}, WindowLimitConfig{
+		Limit: 1, Window: time.Minute, FailOpen: true, OnError: func(error) { seen++ },
+	})
+	e := gin.New()
+	e.Use(lim.Handler(nil))
+	e.GET("/t", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	w := httptest.NewRecorder()
+	e.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/t", nil))
+	if w.Code != http.StatusNoContent || seen != 1 {
+		t.Fatalf("fail-open: code=%d errors seen=%d", w.Code, seen)
 	}
 }
 

@@ -65,57 +65,63 @@ func (c *scriptCounter) IncrWindow(ctx context.Context, key string, window time.
 	}
 }
 
-// RedisRateLimit is a distributed rate limiter backed by RedisCounter.
-type RedisRateLimit interface {
-	// Allow reports whether one request under key is within limit for the window.
-	Allow(ctx context.Context, key string) (bool, error)
-	// Handler returns a gin middleware using keyFn (falls back to ClientIP).
-	Handler(keyFn RateLimitKeyFunc) gin.HandlerFunc
+// WindowLimitConfig configures NewWindowLimiter.
+type WindowLimitConfig struct {
+	// Limit is the number of requests one key may make per Window.
+	Limit int64
+	// Window is the fixed window length.
+	Window time.Duration
+	// Prefix namespaces the counter keys; empty means "rl:".
+	Prefix string
+	// FailOpen lets requests through when the counter store fails. The default
+	// (false) refuses them with 503: pick FailOpen for a coarse global limiter
+	// whose outage must not take the API down, keep it false for limits that
+	// guard credentials or costs (login, SMS).
+	FailOpen bool
+	// OnError, when set, receives every counter store error.
+	OnError func(err error)
 }
 
-// TokenBucketLimiter is a simple fixed-window counter (not a true token bucket).
-// Each key may perform Limit requests per Window; the Redis key TTL is Window.
-type TokenBucketLimiter struct {
-	redis  RedisCounter
-	limit  int64
-	window time.Duration
-	prefix string
+// WindowLimiter is a distributed fixed-window counter: each key may make Limit
+// requests per Window; the counter key expires with the window.
+type WindowLimiter struct {
+	counter RedisCounter
+	cfg     WindowLimitConfig
 }
 
-// NewTokenBucketLimiter builds a Redis-backed fixed-window limiter.
-// limit is max requests per window; window is the fixed window duration.
-// prefix namespaces Redis keys (default "rl:").
-func NewTokenBucketLimiter(redis RedisCounter, limit int64, window time.Duration, prefix string) (*TokenBucketLimiter, error) {
-	if redis == nil {
+// NewWindowLimiter builds a fixed-window limiter over counter.
+func NewWindowLimiter(counter RedisCounter, cfg WindowLimitConfig) (*WindowLimiter, error) {
+	if counter == nil {
 		return nil, fmt.Errorf("%w: redis counter is required", ErrInvalidRate)
 	}
-	if limit <= 0 {
-		return nil, fmt.Errorf("%w: limit must be positive, got %d", ErrInvalidRate, limit)
+	if cfg.Limit <= 0 {
+		return nil, fmt.Errorf("%w: limit must be positive, got %d", ErrInvalidRate, cfg.Limit)
 	}
-	if window <= 0 {
+	if cfg.Window <= 0 {
 		return nil, fmt.Errorf("%w: window must be positive", ErrInvalidRate)
 	}
-	if prefix == "" {
-		prefix = "rl:"
+	if cfg.Prefix == "" {
+		cfg.Prefix = "rl:"
 	}
-	return &TokenBucketLimiter{redis: redis, limit: limit, window: window, prefix: prefix}, nil
+	return &WindowLimiter{counter: counter, cfg: cfg}, nil
 }
 
-// Allow increments the fixed-window counter for key and returns whether under limit.
-func (l *TokenBucketLimiter) Allow(ctx context.Context, key string) (bool, error) {
+// Allow increments the counter for key and reports whether it is within the limit.
+func (l *WindowLimiter) Allow(ctx context.Context, key string) (bool, error) {
 	if key == "" {
 		key = "_"
 	}
-	rk := l.prefix + key
-	n, err := l.redis.IncrWindow(ctx, rk, l.window)
+	n, err := l.counter.IncrWindow(ctx, l.cfg.Prefix+key, l.cfg.Window)
 	if err != nil {
 		return false, err
 	}
-	return n <= l.limit, nil
+	return n <= l.cfg.Limit, nil
 }
 
-// Handler returns gin middleware. On Redis errors the request is rejected (fail-closed).
-func (l *TokenBucketLimiter) Handler(keyFn RateLimitKeyFunc) gin.HandlerFunc {
+// Handler returns gin middleware keyed by keyFn (nil or an empty key means the
+// client IP). Over the limit it answers 429; a counter store error answers 503,
+// or passes the request when FailOpen is set.
+func (l *WindowLimiter) Handler(keyFn RateLimitKeyFunc) gin.HandlerFunc {
 	if keyFn == nil {
 		keyFn = ClientIPKey
 	}
@@ -125,7 +131,22 @@ func (l *TokenBucketLimiter) Handler(keyFn RateLimitKeyFunc) gin.HandlerFunc {
 			key = c.ClientIP()
 		}
 		ok, err := l.Allow(c.Request.Context(), key)
-		if err != nil || !ok {
+		if err != nil {
+			if l.cfg.OnError != nil {
+				l.cfg.OnError(err)
+			}
+			if l.cfg.FailOpen {
+				c.Next()
+				return
+			}
+			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{
+				"code": errcode.WebNetworkBusy.Code,
+				"msg":  core.Message(c, errcode.WebNetworkBusy),
+				"data": nil,
+			})
+			return
+		}
+		if !ok {
 			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
 				"code": errcode.LibRateLimit.Code,
 				"msg":  core.Message(c, errcode.LibRateLimit),
@@ -136,5 +157,3 @@ func (l *TokenBucketLimiter) Handler(keyFn RateLimitKeyFunc) gin.HandlerFunc {
 		c.Next()
 	}
 }
-
-var _ RedisRateLimit = (*TokenBucketLimiter)(nil)

@@ -10,6 +10,15 @@ updates:
       go-minor-patch:
         update-types: ["minor", "patch"]
   - package-ecosystem: gomod
+    directory: /bootstrap
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "deps"
+    groups:
+      go-minor-patch:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: gomod
     directory: /grpcx
     schedule:
       interval: weekly

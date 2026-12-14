@@ -2,74 +2,61 @@ package middleware
 
 import (
 	"bytes"
+	"fmt"
 	"net/url"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/andywang2011/go-app-kit/core"
 	"github.com/andywang2011/go-app-kit/def"
-	"github.com/andywang2011/go-app-kit/errcode"
 
 	"github.com/andywang2011/go-logging"
 	"github.com/andywang2011/go-logging/redact"
 	"github.com/gin-gonic/gin"
 )
 
-const bodyLimitKB = 5000
-
 // maxLogRespBodyBytes caps how much of a response body is buffered for logging.
 const maxLogRespBodyBytes = 64 << 10
 
-const (
-	ctxKeyLogDisablePrintBody = "disable_print_body" // whether to print body
-)
+// DefaultMaxLogBodyBytes is the largest request body Logging prints. A larger
+// body is replaced by a size note: only a whole JSON document can be redacted,
+// and uploads or base64 payloads have no place in a log line.
+const DefaultMaxLogBodyBytes = 16 << 10
+
+const ctxKeyLogDisablePrintBody = "disable_print_body" // whether to print body
 
 var defaultLogRedactor redact.Redactor = redact.NewDefaultRedactor()
 
-// defaultSkipBodyPaths are endpoints whose (large/binary) request bodies are not
-// logged. Callers may override via SetSkipBodyPaths at startup.
-var defaultSkipBodyPaths = []string{
-	"/admin/upload/image",
-	"/admin/upload/file",
-	"/common/upload/img",
-	"/common/upload/base64img",
-	"/api/common/upload/img",
-	"/api/common/upload/base64img",
+// LoggingConfig configures NewLogging. The zero value is usable.
+type LoggingConfig struct {
+	// SkipBodyPaths lists exact request paths whose request body is never
+	// printed (for example upload endpoints).
+	SkipBodyPaths []string
+	// MaxBodyBytes is the largest request body printed; zero means
+	// DefaultMaxLogBodyBytes. Request size itself is limited by CacheRawBody.
+	MaxBodyBytes int
 }
 
-var (
-	skipBodyMu    sync.RWMutex
-	skipBodyPaths = buildSkipSet(defaultSkipBodyPaths)
-)
-
-func buildSkipSet(paths []string) map[string]struct{} {
-	out := make(map[string]struct{}, len(paths))
-	for _, p := range paths {
-		out[p] = struct{}{}
+// NewLogging returns a request/response logging handler. Bodies are printed
+// only when they are JSON and within MaxBodyBytes, always after redaction;
+// multipart, binary and other non-JSON bodies are never printed.
+func NewLogging(cfg LoggingConfig) func(c *core.Context) {
+	skip := make(map[string]struct{}, len(cfg.SkipBodyPaths))
+	for _, p := range cfg.SkipBodyPaths {
+		skip[p] = struct{}{}
 	}
-	return out
-}
-
-// SetSkipBodyPaths overrides the set of request paths whose bodies are not
-// logged. Passing an empty slice restores the built-in defaults. This keeps the
-// kit free of viper/global config: the caller decides the list at startup.
-func SetSkipBodyPaths(paths []string) {
-	skipBodyMu.Lock()
-	defer skipBodyMu.Unlock()
-	if len(paths) == 0 {
-		skipBodyPaths = buildSkipSet(defaultSkipBodyPaths)
-		return
+	limit := cfg.MaxBodyBytes
+	if limit <= 0 {
+		limit = DefaultMaxLogBodyBytes
 	}
-	skipBodyPaths = buildSkipSet(paths)
+	return func(c *core.Context) {
+		_, skipBody := skip[c.Request.URL.Path]
+		logRequest(c, skipBody, limit)
+	}
 }
 
-func shouldSkipBody(path string) bool {
-	skipBodyMu.RLock()
-	defer skipBodyMu.RUnlock()
-	_, ok := skipBodyPaths[path]
-	return ok
-}
+// Logging is NewLogging with the zero LoggingConfig.
+var Logging = NewLogging(LoggingConfig{})
 
 // BodyLogWriter captures the response body for logging while still writing it
 // to the client. At most limit bytes are buffered; the client always receives
@@ -128,23 +115,15 @@ func responseLogBody(w *BodyLogWriter) []byte {
 	return []byte(defaultLogRedactor.RedactJSONBody(respStr))
 }
 
-// Logging prints the request/response with field redaction, which is always on.
-func Logging(c *core.Context) {
-	logRequest(c)
-}
-
 // LoggerDisablePrintBody disables body printing; combine with Logging.
 func LoggerDisablePrintBody(c *core.Context) {
 	c.Set(ctxKeyLogDisablePrintBody, true)
 }
 
-func logRequest(c *core.Context) {
+func logRequest(c *core.Context, skipBody bool, limit int) {
 	start := time.Now()
 	raw, _ := c.Get(gin.BodyBytesKey)
 	rawBytes, _ := raw.([]byte)
-	if rawBytes == nil {
-		rawBytes = []byte{}
-	}
 
 	w := &BodyLogWriter{ResponseWriter: c.Writer, body: bytes.NewBuffer(nil), limit: maxLogRespBodyBytes}
 	c.Writer = w
@@ -153,28 +132,12 @@ func logRequest(c *core.Context) {
 		c.Logger = logging.New()
 	}
 	c.SetRequestID(c.GetString(def.XRequestID))
-	c.Setv1(c.GetString("v1"))
-
-	rawKB := len(rawBytes) / 1024
-	skipBody := shouldSkipBody(c.Request.URL.Path)
-	if rawKB > bodyLimitKB && !skipBody {
-		preview := string(rawBytes[:min(1024, len(rawBytes))])
-		c.Info("API request and response", defaultLogRedactor.RedactJSONBody(preview), nil)
-		c.FailWithErrCode(errcode.LibBodyTooBig, nil)
-		return
-	}
+	c.Setv1(c.GetString(ginKeyPath))
 
 	c.Next()
 
-	bodyStr := string(rawBytes)
-	if rawKB > bodyLimitKB {
-		bodyStr = string(rawBytes[:min(1024, len(rawBytes))])
-	}
-	if skipBody || c.GetBool(ctxKeyLogDisablePrintBody) {
-		bodyStr = ""
-	} else {
-		bodyStr = defaultLogRedactor.RedactJSONBody(bodyStr)
-	}
+	disabled := c.GetBool(ctxKeyLogDisablePrintBody)
+	bodyStr := requestLogBody(rawBytes, skipBody || disabled, limit)
 
 	request := map[string]any{
 		"method": c.Request.Method,
@@ -184,11 +147,23 @@ func logRequest(c *core.Context) {
 		"body":   bodyStr,
 	}
 
-	respBody := responseLogBody(w)
-
 	opts := logging.AttrOption{
 		StartTime:        &start,
-		DisablePrintBody: c.GetBool(ctxKeyLogDisablePrintBody),
+		DisablePrintBody: disabled,
 	}
-	c.Info("API request and response", request, respBody, opts)
+	c.Info("API request and response", request, responseLogBody(w), opts)
+}
+
+// requestLogBody returns the request body text to log: nothing when skipped or
+// empty, a size note above limit, otherwise the redacted JSON (non-JSON bodies
+// become the redactor's omission marker).
+func requestLogBody(raw []byte, skip bool, limit int) string {
+	switch {
+	case skip || len(raw) == 0:
+		return ""
+	case len(raw) > limit:
+		return fmt.Sprintf("[request body of %d bytes omitted]", len(raw))
+	default:
+		return defaultLogRedactor.RedactJSONBody(string(raw))
+	}
 }

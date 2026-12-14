@@ -1,17 +1,10 @@
 // Package def holds framework-level constants shared by the HTTP kit:
-// environment names, language codes and well-known request header keys.
+// language codes and well-known request header keys. Environment names are
+// the application's vocabulary and are not defined here.
 //
 // Business constants (status enums, password policies, page sizes, ...) do NOT
 // belong here; callers keep those in their own def package.
 package def
-
-// Application environment names. app.env must be one of these values.
-const (
-	EnvProduction  = "production"
-	EnvDevelopment = "development"
-	EnvTesting     = "testing"
-	EnvStaging     = "staging"
-)
 
 // Language header value and supported language codes.
 const (

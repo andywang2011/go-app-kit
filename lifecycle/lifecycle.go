@@ -2,8 +2,8 @@ package lifecycle
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"strings"
 	"sync"
 )
 
@@ -52,15 +52,16 @@ func (a *Application) Shutdown(ctx context.Context) error {
 	a.closers = nil
 	a.mu.Unlock()
 
-	var errs []string
+	var errs []error
 	for i := len(closers) - 1; i >= 0; i-- {
 		c := closers[i]
 		if err := c.closer(ctx); err != nil {
-			errs = append(errs, fmt.Sprintf("%s: %v", c.name, err))
+			errs = append(errs, fmt.Errorf("%s: %w", c.name, err))
 		}
 	}
 	if len(errs) == 0 {
 		return nil
 	}
-	return fmt.Errorf("lifecycle shutdown: %s", strings.Join(errs, "; "))
+	// errors.Join keeps every cause reachable through errors.Is / errors.As.
+	return fmt.Errorf("lifecycle shutdown: %w", errors.Join(errs...))
 }

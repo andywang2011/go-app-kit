@@ -27,7 +27,7 @@ func RateLimit(rate int64) (gin.HandlerFunc, error) {
 
 // RateLimitByKey returns a process-local per-key token-bucket limiter.
 // Keys are isolated; each key gets its own bucket of size `rate` tokens/sec.
-// This is still single-process: use TokenBucketLimiter / RedisRateLimit for multi-instance HA.
+// This is still single-process: use WindowLimiter for limits shared by several instances.
 func RateLimitByKey(rate int64, keyFn RateLimitKeyFunc) (gin.HandlerFunc, error) {
 	if rate <= 0 {
 		return nil, fmt.Errorf("%w: rate must be positive, got %d", ErrInvalidRate, rate)

@@ -62,7 +62,7 @@ func TestRateLimitMessageLocalized(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	chain := []gin.HandlerFunc{InjectCoreDeps(p2Engine(t), "development", core.WithDefaultLanguage("zh")), rl}
+	chain := []gin.HandlerFunc{InjectCoreDeps(p2Engine(t), core.WithDefaultLanguage("zh")), rl}
 	serveP2(chain, nil)
 	w := serveP2(chain, nil)
 	if w.Code != http.StatusTooManyRequests || !strings.Contains(w.Body.String(), "\u7e41\u5fd9") {

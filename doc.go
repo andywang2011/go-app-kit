@@ -21,22 +21,19 @@
 //   - gin dependency: this is an HTTP application kit, not a pure SDK, so it
 //     intentionally depends on github.com/gin-gonic/gin. core.Context embeds
 //     *gin.Context and middleware are Gin handlers.
-//   - viper in bootstrap/ and config/: the bootstrap and config packages may use
-//     github.com/spf13/viper for optional Load* helpers and process startup
-//     (loading conf.yaml, APP_* and NACOS_* env overrides, Nacos sync). Environment
-//     access is confined to process startup, goes through an injectable Getenv
-//     for the Nacos variables, and is never used by the request-path packages
-//     (core, errcode, middleware). go-nacos itself reads no environment variable.
+//   - Environment names are the application's: the kit never branches on
+//     app.env. Behaviour that used to depend on it is an explicit option
+//     (core.WithErrorDetail, bootstrap.Options.Validate).
+//   - viper, Nacos and process environment access live only in the nested
+//     bootstrap module, so the root module carries neither.
 //
 // # Packages
 //
-//   - def         framework constants (env names, language codes, header keys)
+//   - def         framework constants (language codes, header keys, request id)
 //   - core        request Context, Handle decorator, response envelope, Subject
 //   - errcode     ErrCode type plus shared Lib*/Web* error codes (+ HTTP/gRPC status helpers)
 //   - middleware  reusable Gin middleware (recovery, logging, cors, ...)
-//   - bootstrap   process startup: viper + optional Nacos sync + secret checks
-//   - config      pure config structs and viper Load helpers (no service deps)
-//   - logging     process-level logging setup helpers
+//   - bootstrap   process startup: viper + optional Nacos sync + Validator (nested module)
 //   - telemetry   OpenTelemetry tracing bootstrap (nested module)
 //   - singleflight in-process request de-duplication
 //   - lifecycle   Application closer registry for graceful shutdown

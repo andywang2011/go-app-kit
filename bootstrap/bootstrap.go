@@ -1,6 +1,6 @@
 // Package bootstrap performs process startup before Wire: it optionally syncs
 // remote Nacos configuration, loads the local conf.yaml into viper, applies
-// APP_* environment overrides and validates app.env and production secrets.
+// APP_* environment overrides and runs the caller's Validator.
 //
 // This package intentionally uses viper and reads environment variables: it is
 // the documented startup exception (NACOS_* lookups go through the injectable
@@ -30,9 +30,9 @@ type Options struct {
 	ClientFactory NacosClientFactory
 	// Getenv supplies the NACOS_* variables; nil uses os.Getenv.
 	Getenv Getenv
-	// SecretKeys overrides DefaultProdSecretKeys when non-empty (e.g. gRPC
-	// processes that validate grpc.auth.token instead of security.blind_index_key).
-	SecretKeys []string
+	// Validate checks the loaded config at startup and before each reload goes
+	// live (see All, OneOf, Unless, Secrets). Nil checks nothing.
+	Validate Validator
 }
 
 // DefaultOptions returns common bootstrap defaults.
@@ -74,7 +74,7 @@ func RunContext(ctx context.Context, opts Options) error {
 			return err
 		}
 	}
-	return SetupViperFromPath(opts.ConfigDir, opts.SecretKeys...)
+	return SetupViperFromPath(opts.ConfigDir, opts.Validate)
 }
 
 // NacosOptions configures remote Nacos sync.

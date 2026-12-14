@@ -93,3 +93,18 @@ func TestRequestBodyRedaction_VerificationCode(t *testing.T) {
 		t.Fatalf("request body leaked: %s", got)
 	}
 }
+
+func TestRequestLogBody(t *testing.T) {
+	if got := requestLogBody([]byte(`{"password":"p"}`), true, 100); got != "" {
+		t.Fatalf("skipped body logged: %q", got)
+	}
+	if got := requestLogBody(make([]byte, 101), false, 100); !strings.Contains(got, "101 bytes omitted") {
+		t.Fatalf("oversized body: %q", got)
+	}
+	if got := requestLogBody([]byte("--boundary\r\nbinary"), false, 100); strings.Contains(got, "binary") {
+		t.Fatalf("multipart body printed: %q", got)
+	}
+	if got := requestLogBody([]byte(`{"password":"hunter2"}`), false, 100); strings.Contains(got, "hunter2") {
+		t.Fatalf("password printed: %q", got)
+	}
+}

@@ -23,7 +23,7 @@ func writeConf(t *testing.T, path, content string) {
 	}
 }
 
-func setupReload(t *testing.T, initial string, keys ...string) (path string, reload func() error) {
+func setupReload(t *testing.T, initial string, validate Validator) (path string, reload func() error) {
 	t.Helper()
 	viper.Reset()
 	t.Cleanup(viper.Reset)
@@ -33,13 +33,13 @@ func setupReload(t *testing.T, initial string, keys ...string) (path string, rel
 	if err := viper.ReadInConfig(); err != nil {
 		t.Fatal(err)
 	}
-	return path, func() error { return applyReload(path, keys) }
+	return path, func() error { return applyReload(path, validate) }
 }
 
 // S-064: a file that fails validation never reaches the live config.
 func TestReload_InvalidFileIsNeverApplied(t *testing.T) {
 	for name, content := range map[string]string{"app.env": badEnv, "secret": badSecret, "yaml": "app: [", "empty": ""} {
-		path, reload := setupReload(t, goodProd1)
+		path, reload := setupReload(t, goodProd1, testValidate)
 		writeConf(t, path, content)
 		if err := reload(); err == nil {
 			t.Fatalf("%s: reload accepted", name)
@@ -54,7 +54,7 @@ func TestReload_InvalidFileIsNeverApplied(t *testing.T) {
 }
 
 func TestReload_ValidChangeIsApplied(t *testing.T) {
-	path, reload := setupReload(t, goodProd1)
+	path, reload := setupReload(t, goodProd1, testValidate)
 	writeConf(t, path, goodProd2)
 	if err := reload(); err != nil {
 		t.Fatal(err)
@@ -65,7 +65,7 @@ func TestReload_ValidChangeIsApplied(t *testing.T) {
 }
 
 func TestReload_UnreadableFileKeepsPrevious(t *testing.T) {
-	path, reload := setupReload(t, goodProd1)
+	path, reload := setupReload(t, goodProd1, testValidate)
 	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func TestReload_UnreadableFileKeepsPrevious(t *testing.T) {
 }
 
 func TestReload_CustomSecretKeys(t *testing.T) {
-	path, reload := setupReload(t, "app:\n  env: production\ncustom:\n  key: good-value\n", "custom.key")
+	path, reload := setupReload(t, "app:\n  env: production\ncustom:\n  key: good-value\n", Secrets(nil, SecretRule{Key: "custom.key"}))
 	writeConf(t, path, "app:\n  env: production\ncustom:\n  key: changeme\n")
 	if err := reload(); err == nil {
 		t.Fatal("placeholder accepted")
@@ -90,9 +90,9 @@ func TestReload_CustomSecretKeys(t *testing.T) {
 
 // The watcher picks up an atomic rename (how go-nacos writes the file).
 func TestWatchConfig_AppliesRenamedFile(t *testing.T) {
-	path, _ := setupReload(t, goodProd1)
+	path, _ := setupReload(t, goodProd1, testValidate)
 	results := make(chan error, 8)
-	stop, err := watchConfig(path, nil, func(err error) { results <- err })
+	stop, err := watchConfig(path, testValidate, func(err error) { results <- err })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +125,7 @@ func TestSetupViperFromPath_ValidProductionConfig(t *testing.T) {
 	t.Cleanup(viper.Reset)
 	dir := t.TempDir()
 	writeConf(t, filepath.Join(dir, "conf.yaml"), goodProd1)
-	if err := SetupViperFromPath(dir); err != nil {
+	if err := SetupViperFromPath(dir, testValidate); err != nil {
 		t.Fatalf("SetupViperFromPath: %v", err)
 	}
 	if got := viper.GetInt("app.port"); got != 8001 {
@@ -138,7 +138,7 @@ func TestSetupViperFromPath_PlaceholderSecretRejectedAtStartup(t *testing.T) {
 	t.Cleanup(viper.Reset)
 	dir := t.TempDir()
 	writeConf(t, filepath.Join(dir, "conf.yaml"), badSecret)
-	if err := SetupViperFromPath(dir); err == nil {
+	if err := SetupViperFromPath(dir, testValidate); err == nil {
 		t.Fatal("expected error for placeholder secret")
 	}
 }
@@ -146,7 +146,7 @@ func TestSetupViperFromPath_PlaceholderSecretRejectedAtStartup(t *testing.T) {
 func TestSetupViperFromPath_MissingFile(t *testing.T) {
 	viper.Reset()
 	t.Cleanup(viper.Reset)
-	if err := SetupViperFromPath(t.TempDir()); err == nil {
+	if err := SetupViperFromPath(t.TempDir(), testValidate); err == nil {
 		t.Fatal("expected error for missing conf.yaml")
 	}
 }
@@ -156,7 +156,7 @@ func TestSetupViperFromPath_InvalidInitialConfigRejected(t *testing.T) {
 	t.Cleanup(viper.Reset)
 	dir := t.TempDir()
 	writeConf(t, filepath.Join(dir, "conf.yaml"), badEnv)
-	if err := SetupViperFromPath(dir); err == nil {
+	if err := SetupViperFromPath(dir, testValidate); err == nil {
 		t.Fatal("expected error for invalid app.env")
 	}
 }

@@ -14,11 +14,14 @@ import (
 // logs and outbound headers.
 var requestIDPattern = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,128}$`)
 
+// ginKeyPath carries the request path to the logger's v1 dimension.
+const ginKeyPath = "v1"
+
 func validRequestID(id string) bool { return requestIDPattern.MatchString(id) }
 
 // SetV ensures every request carries an X-Request-Id (generating one when
 // it is absent or malformed), stores it on the Gin context and Request.Context for outbound
-// clients, and records the request path under the "v1" key for logging.
+// clients, and records the request path for the logging middleware.
 func SetV(c *gin.Context) {
 	xRequestID := c.GetHeader(def.XRequestID)
 	if !validRequestID(xRequestID) {
@@ -26,7 +29,7 @@ func SetV(c *gin.Context) {
 	}
 	path := c.Request.URL.Path
 	c.Set(def.XRequestID, xRequestID)
-	c.Set("v1", path)
+	c.Set(ginKeyPath, path)
 	ctx := def.WithRequestID(c.Request.Context(), xRequestID)
 	ctx = logging.Attach(ctx, xRequestID, path, "", "")
 	c.Request = c.Request.WithContext(ctx)

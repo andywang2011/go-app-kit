@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/andywang2011/go-app-kit/def"
 	"github.com/andywang2011/go-app-kit/errcode"
 	libI18n "github.com/andywang2011/go-i18n"
 	"github.com/andywang2011/go-i18n/locale"
@@ -48,45 +47,26 @@ func TestContextSuccess(t *testing.T) {
 	}
 }
 
-func TestContextFailHidesDetailInProduction(t *testing.T) {
+func TestContextFailDetailOnlyWhenExposed(t *testing.T) {
 	c, w := newTestContext()
-	c.Env = def.EnvProduction
 	c.Fail(40100, "bad", "secret detail", nil)
-	m := decode(t, w)
-	if _, ok := m["detail"]; ok {
-		t.Fatalf("detail must be hidden in production: %v", m)
+	if m := decode(t, w); m["detail"] != nil {
+		t.Fatalf("detail must be hidden by default: %v", m)
 	}
 
 	c2, w2 := newTestContext()
-	c2.Env = def.EnvDevelopment
+	c2.ExposeErrorDetail = true
 	c2.Fail(40100, "bad", "shown detail", nil)
-	m2 := decode(t, w2)
-	if m2["detail"] != "shown detail" {
-		t.Fatalf("detail must be shown in dev: %v", m2)
+	if m := decode(t, w2); m["detail"] != "shown detail" {
+		t.Fatalf("detail must be shown when exposed: %v", m)
 	}
 }
 
-// S-048: only an explicit development environment may expose the debug detail.
-func TestContextFailHidesDetailUnlessDevelopment(t *testing.T) {
-	for _, env := range []string{"", "prod", "Production", "staging", "testing", "unknown"} {
-		c, w := newTestContext()
-		c.Env = env
-		c.Fail(40001, "bad", "sql: secret-row", nil)
-		m := decode(t, w)
-		if _, ok := m["detail"]; ok {
-			t.Errorf("env %q: detail must be hidden: %v", env, m)
-		}
-		if m["msg"] != "bad" {
-			t.Errorf("env %q: msg = %v", env, m["msg"])
-		}
-	}
-}
-
-func TestContextFailWithErrCode_EmptyEnvHidesDetail(t *testing.T) {
+func TestContextFailWithErrCode_HidesDetailByDefault(t *testing.T) {
 	c, w := newTestContext()
 	c.FailWithErrCode(errcode.WebInvalidParam.WithDetail("sql: secret-row"), nil)
 	if body := w.Body.String(); strings.Contains(body, "secret-row") {
-		t.Fatalf("detail leaked with empty Env: %s", body)
+		t.Fatalf("detail leaked by default: %s", body)
 	}
 }
 
@@ -122,9 +102,9 @@ func TestContextFailWithErrCode_UsesLocaleFromContext(t *testing.T) {
 	}
 
 	c, w := newTestContext()
-	SetCoreDepsOnGin(c.Context, eng, def.EnvDevelopment)
+	SetCoreDepsOnGin(c.Context, eng)
 	c.Request = c.Request.WithContext(locale.WithLocale(c.Request.Context(), "zh"))
-	c.Localizer = goi18n.NewLocalizer(eng.Bundle, "en", "en") // stale localizer; FromContext should win
+	c.Localizer = goi18n.NewLocalizer(eng.CurrentBundle(), "en", "en") // stale localizer; FromContext should win
 	c.FailWithErrCode(errcode.WebTokenExpired, nil)
 	m := decode(t, w)
 	if m["msg"] != "\u4ee4\u724c\u5df2\u8fc7\u671f" {

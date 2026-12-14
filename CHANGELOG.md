@@ -3,6 +3,28 @@
 
 ## [Unreleased]
 
+### Changed (BREAKING)
+
+- `bootstrap` is a nested module (`github.com/andywang2011/go-app-kit/bootstrap`) and `logging` moved into it as `bootstrap/logging`. The root module no longer requires go-nacos (nacos-sdk, Aliyun KMS, gRPC, ...), viper or fsnotify: 32 indirect requirements instead of ~95.
+- The kit no longer knows environment names. `def.EnvProduction` / `EnvDevelopment` / `EnvTesting` / `EnvStaging` are removed; define them in the application.
+  - `core.Context.Env` → `ExposeErrorDetail`; `SetCoreDepsOnGin` / `middleware.InjectCoreDeps` drop the env argument; turn detail on with `core.WithErrorDetail(env == "development")`. The default still hides it.
+  - `bootstrap`: `ValidateAppEnv`, `ValidateSecrets`, `DefaultProdSecretKeys`, `Options.SecretKeys` are removed; pass `Options.Validate`, built from `All`, `OneOf`, `Unless`, `Secrets(placeholders, SecretRule...)`. It runs at startup and before every reload. The placeholder list keeps only generic values; pass your template's sample values to `Secrets`. `SetupViperFromPath(dir, validate)`.
+  - The Nacos plain-http warning is printed for every environment, not only `production`.
+  - `middleware.NewAccessWhitelist(cfg)` drops the unused env argument.
+- `errcode`: domain codes moved to the applications: `WebCacheTokenFailed`, `WebUserInfoFailed`, `WebMobileFailed`, `TextGreenCheckFail`, `ImageGreenCheckFail`, `FileTypeError`, `UploadLimitError` and the whole of `user.go` (`WebUserLocked`, `WebPasswordExpire`, `WebInvalidPassword`, `WebOldPasswordInvalid`, `WebCaptchaInvalid`, `WebUserNotExist`, `WebLoginFailed`). Codes and keys are unchanged in the demos.
+- `middleware.Logging` no longer uses package state: `SetSkipBodyPaths` and the built-in demo upload paths are gone; use `NewLogging(LoggingConfig{SkipBodyPaths, MaxBodyBytes})` (`Logging` is the zero config). A request body is printed only when it is JSON within `MaxBodyBytes` (default 16 KiB), after redaction; larger bodies become a size note. The 5 MB `LibBodyTooBig` check in Logging is removed: `CacheRawBody` limits size.
+- `middleware.TokenBucketLimiter` / `NewTokenBucketLimiter` / `RedisRateLimit` → `WindowLimiter` / `NewWindowLimiter(counter, WindowLimitConfig{Limit, Window, Prefix, FailOpen, OnError})` (it is a fixed window). A counter store error now answers 503 `WebNetworkBusy` (was 429) or passes with `FailOpen`, and is reported to `OnError`.
+- `middleware.SetTimeZoneNamed` → `NewTimeZone(name) (handler, error)`: an unknown zone fails at startup.
+- `middleware.DefaultCORSConfig` allows only standard headers plus `Language` and `X-Request-Id`; append application headers (`Authorization-Token`, ...) yourself.
+- Removed the `config` package (no users; it encoded one application's `app.*` schema) and `appkit.Closer` (nothing called it; use `lifecycle`).
+
+### Fixed
+
+- `middleware.Recovery` re-panics `http.ErrAbortHandler` instead of turning a deliberate abort into a logged 500.
+- `core.Message` passes `ErrCode.Args` to the translation.
+- `lifecycle.Application.Shutdown` joins the closer errors with `errors.Join`, so `errors.Is(err, context.DeadlineExceeded)` works.
+- `middleware.CORS` / `SecurityHeaders` are built once instead of per request.
+
 ## [0.7.0] - 2026-12-13
 
 ### Changed (BREAKING)

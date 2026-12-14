@@ -13,7 +13,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/andywang2011/go-app-kit/def"
 	"github.com/andywang2011/go-app-kit/errcode"
 	"github.com/andywang2011/go-i18n/locale"
 
@@ -37,8 +36,9 @@ type Subject interface {
 // Context is the per-request context passed to kit handlers. It embeds
 // *gin.Context (full Gin access) and *logging.Logger (request-scoped logging).
 type Context struct {
-	// Env is the current application environment (see def.Env*).
-	Env string
+	// ExposeErrorDetail adds ErrCode.Detail to error responses (set by
+	// WithErrorDetail; local development only).
+	ExposeErrorDetail bool
 	// Language is the resolved client language code.
 	Language string
 	// TimeLocal is the request time zone, set by the SetTimeZone middleware.
@@ -71,10 +71,10 @@ func (c *Context) Success(data interface{}) {
 	})
 }
 
-// Fail writes an error envelope. The debug detail is included only when Env is
-// exactly def.EnvDevelopment; an empty, misspelled or any other Env hides it.
+// Fail writes an error envelope. The debug detail is included only when
+// ExposeErrorDetail is set; by default it is never sent.
 func (c *Context) Fail(code int, msg string, detail, data interface{}) {
-	if c.Env != def.EnvDevelopment {
+	if !c.ExposeErrorDetail {
 		c.AbortWithStatusJSON(http.StatusOK, gin.H{
 			"code": code,
 			"msg":  msg,
