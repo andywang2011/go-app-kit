@@ -3,8 +3,6 @@ package telemetry
 import (
 	"context"
 	"testing"
-
-	"github.com/spf13/viper"
 )
 
 func TestSetupDisabled(t *testing.T) {
@@ -84,18 +82,18 @@ func TestSetup_RequiresServiceName(t *testing.T) {
 	}
 }
 
+type mapSource map[string]any
+
+func (m mapSource) GetBool(k string) bool       { v, _ := m[k].(bool); return v }
+func (m mapSource) GetString(k string) string   { v, _ := m[k].(string); return v }
+func (m mapSource) GetFloat64(k string) float64 { v, _ := m[k].(float64); return v }
+
 func TestLoadConfig_Insecure(t *testing.T) {
-	viper.Reset()
-	t.Cleanup(viper.Reset)
-	viper.Set("app.otel.enabled", true)
-	viper.Set("app.otel.insecure", true)
-	viper.Set("app.otel.sample_ratio", 0.5)
-	cfg := LoadConfig()
+	cfg := LoadConfig(mapSource{"app.otel.enabled": true, "app.otel.insecure": true, "app.otel.sample_ratio": 0.5})
 	if !cfg.Enabled || !cfg.Insecure || cfg.SampleRatio != 0.5 || cfg.Endpoint != "localhost:4318" {
 		t.Fatalf("cfg=%+v", cfg)
 	}
-	viper.Reset()
-	if LoadConfig().Insecure {
+	if LoadConfig(mapSource{}).Insecure {
 		t.Fatal("Insecure should default to false")
 	}
 }

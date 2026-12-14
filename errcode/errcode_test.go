@@ -74,43 +74,6 @@ func TestIsAndAsErrCode(t *testing.T) {
 	}
 }
 
-func TestGRPCCodeDefaults(t *testing.T) {
-	cases := []struct {
-		ec   *ErrCode
-		grpc int32
-	}{
-		{WebInvalidParam, GRPCInvalidArgument},
-		{WebTokenExpired, GRPCUnauthenticated},
-		{WebRoleNoPermission, GRPCPermissionDenied},
-		{WebNoRecord, GRPCNotFound},
-		{LibRateLimit, GRPCResourceExhausted},
-		{LibNoRoute, GRPCNotFound},
-		{WebNetworkBusy, GRPCFailedPrecondition},
-		{nil, GRPCInternal},
-	}
-	for _, tc := range cases {
-		if got := tc.ec.GRPCCode(); got != tc.grpc {
-			t.Fatalf("%v GRPCCode=%d want %d", tc.ec, got, tc.grpc)
-		}
-	}
-}
-
-func TestGRPCCodeOverride(t *testing.T) {
-	e := WebInvalidParam.WithGRPCCode(GRPCAborted)
-	if e.GRPCCode() != GRPCAborted {
-		t.Fatalf("gRPC override: %d", e.GRPCCode())
-	}
-	// WithDetail preserves overrides.
-	d := e.WithDetail("x")
-	if d.GRPCCode() != GRPCAborted {
-		t.Fatalf("override lost after WithDetail: grpc=%d", d.GRPCCode())
-	}
-	ok := WebInvalidParam.WithGRPCCode(GRPCOK)
-	if ok.GRPCCode() != GRPCOK {
-		t.Fatalf("explicit OK should stick: %d", ok.GRPCCode())
-	}
-}
-
 func TestPublicMessageNeverReturnsDetail(t *testing.T) {
 	ec := WebInvalidParam.WithErr(errors.New("sql: secret-row"))
 	if ec.Error() != "sql: secret-row" {

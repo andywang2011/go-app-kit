@@ -36,8 +36,5 @@
 //   - middleware  reusable Gin middleware (recovery, logging, cors, ...)
 //   - bootstrap   process startup: viper + optional Nacos sync + Validator (nested module)
 //   - telemetry   OpenTelemetry tracing bootstrap (nested module)
-//   - singleflight in-process request de-duplication
-//   - grpcx       thin gRPC unary interceptors (nested module)
 //   - prom        Prometheus implementation of middleware.HTTPMetrics (nested module)
-//   - mcpx        MCP-agnostic tool result / panic wrap helpers
 package appkit

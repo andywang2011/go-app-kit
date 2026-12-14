@@ -21,8 +21,6 @@ const (
 
 // Well-known request header keys used by the kit middleware and context.
 const (
-	// AuthorizationToken carries the session token for authenticated requests.
-	AuthorizationToken = "Authorization-Token"
 	// XRequestID carries/propagates the per-request trace id.
 	XRequestID = "X-Request-Id"
 )

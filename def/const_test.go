@@ -25,9 +25,6 @@ func TestLanguageConstants(t *testing.T) {
 }
 
 func TestHeaderConstants(t *testing.T) {
-	if def.AuthorizationToken != "Authorization-Token" {
-		t.Fatalf("AuthorizationToken: %q", def.AuthorizationToken)
-	}
 	if def.XRequestID != "X-Request-Id" {
 		t.Fatalf("XRequestID: %q", def.XRequestID)
 	}

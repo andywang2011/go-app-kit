@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/spf13/viper"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
 	"go.opentelemetry.io/otel/propagation"
@@ -38,17 +37,25 @@ func ConfigDefault() Config {
 	}
 }
 
-// LoadConfig reads app.otel.* from the active viper config.
-func LoadConfig() Config {
+// Source reads typed configuration values; *viper.Viper (viper.GetViper())
+// satisfies it.
+type Source interface {
+	GetBool(key string) bool
+	GetString(key string) string
+	GetFloat64(key string) float64
+}
+
+// LoadConfig reads app.otel.* from src.
+func LoadConfig(src Source) Config {
 	cfg := ConfigDefault()
-	cfg.Enabled = viper.GetBool("app.otel.enabled")
-	cfg.Endpoint = strings.TrimSpace(viper.GetString("app.otel.endpoint"))
+	cfg.Enabled = src.GetBool("app.otel.enabled")
+	cfg.Endpoint = strings.TrimSpace(src.GetString("app.otel.endpoint"))
 	if cfg.Endpoint == "" {
 		cfg.Endpoint = ConfigDefault().Endpoint
 	}
-	cfg.Insecure = viper.GetBool("app.otel.insecure")
-	cfg.ServiceName = strings.TrimSpace(viper.GetString("app.otel.service_name"))
-	if r := viper.GetFloat64("app.otel.sample_ratio"); r > 0 {
+	cfg.Insecure = src.GetBool("app.otel.insecure")
+	cfg.ServiceName = strings.TrimSpace(src.GetString("app.otel.service_name"))
+	if r := src.GetFloat64("app.otel.sample_ratio"); r > 0 {
 		cfg.SampleRatio = r
 	}
 	return cfg

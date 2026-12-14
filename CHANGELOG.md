@@ -20,6 +20,9 @@
 
 - `lifecycle` and `archtest` moved to `github.com/andywang2011/go-libs/lifecycle` and `.../archtest` (unchanged API). The token bucket and the Redis fixed-window core moved to `go-libs/ratelimit` (`Bucket`, `Keyed`, `Window`, `Counter`, `NewScriptCounter`, `IncrWindowScript`); `middleware.RateLimit` / `RateLimitByKey` / `WindowLimiter` are thin gin adapters over it, and `RedisCounter`, `ScriptEvaluator`, `NewScriptCounter`, `IncrWindowScript` are no longer in `middleware`. Requires the go-libs release with these packages.
 - Removed `tz` (no users).
+- Removed `singleflight` (use `golang.org/x/sync/singleflight` directly), `mcpx` and `internal/panicsafe` (MCP tool panic wrapping now lives in demo-mcp-server), and the `grpcx` nested module (the deadline check now lives in demo-rpc-server). `errcode` drops the gRPC mapping: `GRPCCode`, `WithGRPCCode` and the `GRPC*` constants.
+- `telemetry.LoadConfig(src Source)` takes the config source (`viper.GetViper()` satisfies it); the telemetry module no longer depends on viper.
+- `def.AuthorizationToken` removed: the kit never read it; applications define their own auth header names.
 - go-app-kit is documented as this repository's in-house framework rather than a general-purpose library.
 
 ### Fixed
