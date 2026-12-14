@@ -3,8 +3,8 @@ module github.com/andywang2011/go-app-kit/bootstrap
 go 1.27.5
 
 require (
-	github.com/andywang2011/go-logging v0.5.1
-	github.com/andywang2011/go-nacos v0.4.1
+	github.com/andywang2011/go-logging v0.6.0
+	github.com/andywang2011/go-nacos v0.5.0
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/spf13/viper v1.21.0
 )
