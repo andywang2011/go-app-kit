@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -110,27 +109,6 @@ func (f *flakyRedis) IncrWindow(ctx context.Context, key string, window time.Dur
 	return f.fakeRedis.IncrWindow(ctx, key, window)
 }
 
-// S-065: a failed call followed by a successful one leaves the key with a TTL.
-func TestWindowLimiter_FailureDoesNotLeaveKeyWithoutTTL(t *testing.T) {
-	r := &flakyRedis{fakeRedis: newFakeRedis()}
-	lim, err := NewWindowLimiter(r, WindowLimitConfig{Limit: 100, Window: time.Minute, Prefix: "t:"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := lim.Allow(context.Background(), "ip"); err == nil {
-		t.Fatal("first Allow should surface the Redis error")
-	}
-	if _, err := lim.Allow(context.Background(), "ip"); err != nil {
-		t.Fatalf("second Allow: %v", err)
-	}
-	r.mu.Lock()
-	ttl, ok := r.ttl["t:ip"]
-	r.mu.Unlock()
-	if !ok || ttl != time.Minute {
-		t.Fatalf("key t:ip has no TTL after recovery (ttl=%v set=%v)", ttl, ok)
-	}
-}
-
 func TestWindowLimiter_HandlerRejectsOnRedisError(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := &flakyRedis{fakeRedis: newFakeRedis()}
@@ -158,69 +136,5 @@ func TestWindowLimiter_FailOpenAndOnError(t *testing.T) {
 	e.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/t", nil))
 	if w.Code != http.StatusNoContent || seen != 1 {
 		t.Fatalf("fail-open: code=%d errors seen=%d", w.Code, seen)
-	}
-}
-
-// The script must increment and (re)apply the TTL in one round trip, including
-// when the key exists without a TTL.
-func TestIncrWindowScript_Contract(t *testing.T) {
-	for _, want := range []string{"INCR", "PEXPIRE", "PTTL", "n == 1", "< 0"} {
-		if !strings.Contains(IncrWindowScript, want) {
-			t.Errorf("script missing %q:\n%s", want, IncrWindowScript)
-		}
-	}
-}
-
-type fakeEval struct {
-	script string
-	keys   []string
-	args   []interface{}
-	res    interface{}
-	err    error
-}
-
-func (f *fakeEval) Eval(_ context.Context, script string, keys []string, args ...interface{}) (interface{}, error) {
-	f.script, f.keys, f.args = script, keys, args
-	return f.res, f.err
-}
-
-func TestScriptCounter_IncrWindow(t *testing.T) {
-	ev := &fakeEval{res: int64(3)}
-	c, err := NewScriptCounter(ev)
-	if err != nil {
-		t.Fatal(err)
-	}
-	n, err := c.IncrWindow(context.Background(), "rl:a", 1500*time.Millisecond)
-	if err != nil || n != 3 {
-		t.Fatalf("n=%d err=%v", n, err)
-	}
-	if ev.script != IncrWindowScript || len(ev.keys) != 1 || ev.keys[0] != "rl:a" {
-		t.Fatalf("script/keys: %q %v", ev.script, ev.keys)
-	}
-	if len(ev.args) != 1 || ev.args[0] != int64(1500) {
-		t.Fatalf("args = %v, want window in ms", ev.args)
-	}
-	// Sub-millisecond windows still get a TTL.
-	if _, err := c.IncrWindow(context.Background(), "k", time.Microsecond); err != nil || ev.args[0] != int64(1) {
-		t.Fatalf("args = %v err=%v", ev.args, err)
-	}
-}
-
-func TestScriptCounter_ResultTypesAndErrors(t *testing.T) {
-	ev := &fakeEval{res: 5}
-	c, _ := NewScriptCounter(ev)
-	if n, err := c.IncrWindow(context.Background(), "k", time.Second); err != nil || n != 5 {
-		t.Fatalf("int result: n=%d err=%v", n, err)
-	}
-	ev.res = "oops"
-	if _, err := c.IncrWindow(context.Background(), "k", time.Second); err == nil {
-		t.Fatal("unexpected result type must error")
-	}
-	ev.err = context.Canceled
-	if _, err := c.IncrWindow(context.Background(), "k", time.Second); err == nil {
-		t.Fatal("eval error must propagate")
-	}
-	if _, err := NewScriptCounter(nil); err == nil {
-		t.Fatal("nil evaluator must be rejected")
 	}
 }

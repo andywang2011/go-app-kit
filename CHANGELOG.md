@@ -18,6 +18,10 @@
 - `middleware.DefaultCORSConfig` allows only standard headers plus `Language` and `X-Request-Id`; append application headers (`Authorization-Token`, ...) yourself.
 - Removed the `config` package (no users; it encoded one application's `app.*` schema) and `appkit.Closer` (nothing called it; use `lifecycle`).
 
+- `lifecycle` and `archtest` moved to `github.com/andywang2011/go-libs/lifecycle` and `.../archtest` (unchanged API). The token bucket and the Redis fixed-window core moved to `go-libs/ratelimit` (`Bucket`, `Keyed`, `Window`, `Counter`, `NewScriptCounter`, `IncrWindowScript`); `middleware.RateLimit` / `RateLimitByKey` / `WindowLimiter` are thin gin adapters over it, and `RedisCounter`, `ScriptEvaluator`, `NewScriptCounter`, `IncrWindowScript` are no longer in `middleware`. Requires the go-libs release with these packages.
+- Removed `tz` (no users).
+- go-app-kit is documented as this repository's in-house framework rather than a general-purpose library.
+
 ### Fixed
 
 - `middleware.Recovery` re-panics `http.ErrAbortHandler` instead of turning a deliberate abort into a logged 500.

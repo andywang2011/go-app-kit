@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/andywang2011/go-app-kit/core"
 	"github.com/andywang2011/go-app-kit/def"
@@ -67,19 +66,5 @@ func TestRateLimitMessageLocalized(t *testing.T) {
 	w := serveP2(chain, nil)
 	if w.Code != http.StatusTooManyRequests || !strings.Contains(w.Body.String(), "\u7e41\u5fd9") {
 		t.Fatalf("%d %s", w.Code, w.Body.String())
-	}
-}
-
-// B81: idle buckets are dropped, so the map does not grow with every new key.
-func TestIdleBucketsEvicted(t *testing.T) {
-	b := newBucketSet(1000, time.Millisecond, 10)
-	for i := range 100 {
-		b.get(strings.Repeat("k", i+1))
-		if i%10 == 9 {
-			time.Sleep(20 * time.Millisecond)
-		}
-	}
-	if n := b.size(); n > 10 {
-		t.Fatalf("%d buckets kept, cap 10", n)
 	}
 }

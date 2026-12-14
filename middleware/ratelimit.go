@@ -4,11 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"time"
 
 	"github.com/andywang2011/go-app-kit/core"
 	"github.com/andywang2011/go-app-kit/errcode"
 
+	"github.com/andywang2011/go-libs/ratelimit"
 	"github.com/gin-gonic/gin"
 )
 
@@ -25,38 +25,36 @@ func RateLimit(rate int64) (gin.HandlerFunc, error) {
 	return RateLimitByKey(rate, func(*gin.Context) string { return "_global_" })
 }
 
-// RateLimitByKey returns a process-local per-key token-bucket limiter.
-// Keys are isolated; each key gets its own bucket of size `rate` tokens/sec.
-// This is still single-process: use WindowLimiter for limits shared by several instances.
+// RateLimitByKey returns a process-local per-key token-bucket limiter
+// (ratelimit.Keyed): each key gets rate requests per second (burst = rate).
+// Use WindowLimiter for a limit shared by several instances.
 func RateLimitByKey(rate int64, keyFn RateLimitKeyFunc) (gin.HandlerFunc, error) {
-	if rate <= 0 {
-		return nil, fmt.Errorf("%w: rate must be positive, got %d", ErrInvalidRate, rate)
-	}
 	if keyFn == nil {
 		return nil, fmt.Errorf("%w: key function is required", ErrInvalidRate)
 	}
-	interval := time.Duration(int64(time.Second) / rate)
-	if interval <= 0 {
-		interval = time.Nanosecond // rate above 1e9/s
+	keyed, err := ratelimit.NewKeyed(rate, 0)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrInvalidRate, err)
 	}
-
-	buckets := newBucketSet(rate, interval, maxRateLimitKeys)
-
 	return func(c *gin.Context) {
 		key := keyFn(c)
 		if key == "" {
 			key = c.ClientIP()
 		}
-		if buckets.get(key).takeAvailable(1) <= 0 {
-			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
-				"code": errcode.LibRateLimit.Code,
-				"msg":  core.Message(c, errcode.LibRateLimit),
-				"data": nil,
-			})
+		if !keyed.Allow(key) {
+			abortRateLimited(c)
 			return
 		}
 		c.Next()
 	}, nil
+}
+
+func abortRateLimited(c *gin.Context) {
+	c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
+		"code": errcode.LibRateLimit.Code,
+		"msg":  core.Message(c, errcode.LibRateLimit),
+		"data": nil,
+	})
 }
 
 // ClientIPKey returns the request client IP for RateLimitByKey.

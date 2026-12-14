@@ -1,4 +1,5 @@
-// Package appkit is the root of go-app-kit, a shared HTTP application kit that
+// Package appkit is the root of go-app-kit, the in-house application framework
+// of this repository's services (not a general-purpose library), a shared HTTP application kit that
 // extracts the common web-server plumbing used by multiple Gin-based services
 // (request Context, response envelope, error codes, middleware, process
 // bootstrap, logging/telemetry helpers and field encryption).
@@ -36,9 +37,6 @@
 //   - bootstrap   process startup: viper + optional Nacos sync + Validator (nested module)
 //   - telemetry   OpenTelemetry tracing bootstrap (nested module)
 //   - singleflight in-process request de-duplication
-//   - lifecycle   Application closer registry for graceful shutdown
-//   - tz          request-scoped *time.Location on context
-//   - archtest    reusable Go layering import checks for service modules
 //   - grpcx       thin gRPC unary interceptors (nested module)
 //   - prom        Prometheus implementation of middleware.HTTPMetrics (nested module)
 //   - mcpx        MCP-agnostic tool result / panic wrap helpers

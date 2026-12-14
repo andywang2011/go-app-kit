@@ -5,7 +5,8 @@
 
 ## 定位
 
-- 独立 module `github.com/andywang2011/go-app-kit`：**Gin HTTP 服务公共底座**（请求上下文、统一响应/通用错误码、中间件、生命周期）。
+- 独立 module `github.com/andywang2011/go-app-kit`：**本仓库 Gin 服务的内部应用框架**（请求上下文、统一响应/错误码、中间件），**不是通用开源库**：允许承载本仓库服务间共享的约定（`{code,msg,data}` 响应、错误码体系、header 名），但不放单个应用的业务码与配置 schema。
+- 与框架无关、可开源的部分放 go-libs：`lifecycle`（优雅退出）、`archtest`（分层导入检查）、`ratelimit`（令牌桶 / 固定窗口）；kit 只保留 gin 适配。
 - 根 module 只依赖 gin + go-logging + go-libs + go-i18n，不含 viper / nacos / grpc / OTel / Prometheus（都在嵌套 module）；被 demo-admin-api / demo-app-api 直接依赖（demo 的 `core.Context`、`errcode`、`Module` 全部来自这里）。
 - 已发布 v0.2.0（demo 侧当前用 v0.3.0 线，以各 demo go.mod 为准）。
 
