@@ -3,7 +3,7 @@ module github.com/andywang2011/go-app-kit/bootstrap/nacos
 go 1.27.5
 
 require (
-	github.com/andywang2011/go-app-kit/bootstrap v0.1.1 // bump to v0.2.0 once tagged: this module needs bootstrap.Load
+	github.com/andywang2011/go-app-kit/bootstrap v0.2.0
 	github.com/andywang2011/go-nacos v0.5.1
 )
 
