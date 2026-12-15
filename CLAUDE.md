@@ -9,7 +9,7 @@
 - 与框架无关、可开源的部分放 go-libs：`lifecycle`（优雅退出）、`archtest`（分层导入检查）、`ratelimit`（令牌桶 / 固定窗口）；kit 只保留 gin 适配。
 - 不放：gRPC 拦截器、MCP 工具封装、x/sync 薄封装（singleflight）——应用直接用上游库或在应用内实现。
 - 根 module 只依赖 gin + go-logging + go-libs + go-i18n，不含 viper / nacos / OTel / Prometheus（都在嵌套 module），也不含 grpc / MCP；被 demo-admin-api / demo-app-api 直接依赖（demo 的 `core.Context`、`errcode`、`Module` 全部来自这里）。
-- 已发布 v0.2.0（demo 侧当前用 v0.3.0 线，以各 demo go.mod 为准）。
+- 版本以 `git tag` / CHANGELOG 为准。
 
 ## Commands
 
