@@ -1,9 +1,9 @@
 github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk=
 github.com/BurntSushi/toml v1.6.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
-github.com/andywang2011/go-app-kit v0.8.0 h1:6a4ldfZW+cyoyefW13vifpI50jxw9lRUJqQpbZBvH8s=
-github.com/andywang2011/go-app-kit v0.8.0/go.mod h1:ltVJnKks/S5H7NC9ILcK52ZaZ1R1gNbpn5ZJ5KgSoKA=
-github.com/andywang2011/go-i18n v0.4.0 h1:Evs3DYdj59aayQJtB/3xG5UNitmlt1qP3POUy183NiU=
-github.com/andywang2011/go-i18n v0.4.0/go.mod h1:wbYtGl/hNGaBfKBV1XRLo8pb81pgJwgx9jPZ5rf2t2E=
+github.com/andywang2011/go-app-kit v0.8.1 h1:n4pkWfYOL15Dm8mU3PBKyeu5ftYwKVpIIRAwZ+++rDo=
+github.com/andywang2011/go-app-kit v0.8.1/go.mod h1:haw2zcOkyFjUTX9MH0xD5t+yisWJHB07wHKzrNmS2rA=
+github.com/andywang2011/go-i18n v0.4.1 h1:9S6NueSZUAWzovpCAijkvTqYmYV/NuTdeLPWh8OU88k=
+github.com/andywang2011/go-i18n v0.4.1/go.mod h1:Z9Se6zPB53Zrdw1Q26tVy8PT/BsquA1+OcjolOMOGVg=
 github.com/andywang2011/go-libs v0.5.0 h1:gx3xj8gcAr48ZoxQy2CHrexY2qTpLET9NVYMRb+GeXY=
 github.com/andywang2011/go-libs v0.5.0/go.mod h1:ptNYf/z84+mvHFZr8OrSwzQjGJ4jc0oCgzumKJ1K7kg=
 github.com/andywang2011/go-logging v0.6.0 h1:He7HfAEp8hIJPEn8s1wIzSRT3ZvsCqndwp43Fa39lvo=
@@ -66,8 +66,6 @@ github.com/pandatix/go-abnf v0.5.5 h1:EXex5KkRQx4Dm6GnpAcQnIMBs9KiK0uf8p/wq+4t9P
 github.com/pandatix/go-abnf v0.5.5/go.mod h1:AE0KD3/VNoCjGzc1gqetRKshbI4SYErXQ/8kPenR5mc=
 github.com/pelletier/go-toml/v2 v2.4.3 h1:GTRvJQutkOSftxIFD5xw9aepkYNuPWmVJpffdDPYVpY=
 github.com/pelletier/go-toml/v2 v2.4.3/go.mod h1:2gIqNv+qfxSVS7cM2xJQKtLSTLUE9V8t9Stt+h56mCY=
-github.com/pkg/errors v0.9.1 h1:FEBLx1zS214owpjy7qsBeixbURkuhQAwrK5UwLGTwt4=
-github.com/pkg/errors v0.9.1/go.mod h1:bwawxfHBFNV+L2hUp1rHADufV3IMtnDRdf1r5NINEl0=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/prometheus/client_golang v1.25.0 h1:cDtW1TcFsMi1RJc8khwCKB4VhzwV04aKqbYtNOXuiK0=
 github.com/prometheus/client_golang v1.25.0/go.mod h1:j2X/4/kaQHLPnmyEU8zjmkndo1T317VpCIQEml8LTKk=

@@ -3,13 +3,13 @@ module github.com/andywang2011/go-app-kit/prom
 go 1.27.5
 
 require (
-	github.com/andywang2011/go-app-kit v0.8.0
+	github.com/andywang2011/go-app-kit v0.8.1
 	github.com/gin-gonic/gin v1.12.0
 	github.com/prometheus/client_golang v1.25.0
 )
 
 require (
-	github.com/andywang2011/go-i18n v0.4.0 // indirect
+	github.com/andywang2011/go-i18n v0.4.1 // indirect
 	github.com/andywang2011/go-libs v0.5.0 // indirect
 	github.com/andywang2011/go-logging v0.6.0 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
@@ -35,7 +35,6 @@ require (
 	github.com/nicksnyder/go-i18n/v2 v2.7.0 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
-	github.com/pkg/errors v0.9.1 // indirect
 	github.com/prometheus/client_model v0.6.3 // indirect
 	github.com/prometheus/common v0.74.0 // indirect
 	github.com/prometheus/procfs v0.23.0 // indirect
