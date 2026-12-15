@@ -1,12 +1,15 @@
 package middleware
 
 import (
+	"bytes"
 	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
+	"github.com/andywang2011/go-logging"
 	"github.com/gin-gonic/gin"
 )
 
@@ -115,4 +118,42 @@ func TestRecovery_RepanicsErrAbortHandler(t *testing.T) {
 		}
 	}()
 	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/abort", nil))
+}
+
+// Every panic value, not only an error, is logged with the stack of the
+// goroutine that panicked.
+func TestRecovery_LogsStackForAnyPanicValue(t *testing.T) {
+	var buf syncBuffer
+	if err := logging.SetupFromConfig(logging.Config{Writer: &buf, AsyncSync: true}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = logging.SetupFromConfig(logging.Config{AsyncSync: true}) })
+
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.Use(Recovery)
+	r.GET("/boom", func(c *gin.Context) { panic("boom-string") })
+	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/boom", nil))
+
+	out := buf.String()
+	if !strings.Contains(out, "boom-string") || !strings.Contains(out, "TestRecovery_LogsStackForAnyPanicValue") {
+		t.Fatalf("panic log lacks message or stack: %s", out)
+	}
+}
+
+type syncBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (s *syncBuffer) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.Write(p)
+}
+
+func (s *syncBuffer) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.String()
 }

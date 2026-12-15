@@ -9,13 +9,13 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"runtime/debug"
 	"strings"
 
 	"github.com/andywang2011/go-app-kit/def"
 	"github.com/andywang2011/go-logging"
 
 	"github.com/gin-gonic/gin"
-	pkgerrors "github.com/pkg/errors"
 )
 
 // maxRecoveryBodyLogBytes caps the request body included in panic logs.
@@ -56,13 +56,9 @@ func Recovery(c *gin.Context) {
 			if e, ok := err.(error); ok && errors.Is(e, http.ErrAbortHandler) {
 				panic(err)
 			}
-			var errMsg string
-			switch e := err.(type) {
-			case error:
-				errMsg = fmt.Sprintf("%+v", pkgerrors.WithStack(e))
-			default:
-				errMsg = fmt.Sprintf("%v", err)
-			}
+			// debug.Stack runs on the panicking goroutine, so the trace includes
+			// the frames that raised the panic, for any panic value.
+			errMsg := fmt.Sprintf("%v\n%s", err, debug.Stack())
 			log := recoveryLogFields(c)
 
 			xRequestID := c.GetString(def.XRequestID)

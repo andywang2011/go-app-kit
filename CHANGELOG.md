@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Removed
+
+- Dependency `github.com/pkg/errors` (archived upstream). `middleware.Recovery` now logs `runtime/debug.Stack()` for every panic value; before, only `error` panics carried a stack trace.
+
 ### Changed
 
 - Dependencies refreshed with `go get -u` + `go mod tidy` (no API change). Root: indirect `bytedance/sonic` v1.16.0, `quic-go` v0.66.0, `golang.org/x/{crypto,net,sys,text}` latest. `telemetry`: OpenTelemetry v1.47.0 → v1.48.0, `grpc` v1.86.0. `prom`: `prometheus/common` v0.74.0. `bootstrap`: Nacos SDK transitive deps (Alibaba Cloud tea/openapi, `grpc` v1.86.0, `prometheus/client_golang` v1.25.0); the module graph is smaller (5 unused indirect modules dropped).
