@@ -2,6 +2,43 @@
 
 ## [Unreleased]
 
+Proposed tags: `bootstrap/v0.2.0` (breaking), then `bootstrap/nacos/v0.1.0` (new nested module). The root module is unchanged apart from doc.go/README.
+
+### Added
+
+- `bootstrap.Load(ctx, LoadOptions)`: layered configuration. Sources are merged in order (`Embedded` for defaults compiled in with `go:embed`, `File`, `OptionalFile` for a mounted file such as a Kubernetes ConfigMap, or any `Source`), then every key can be overridden by `APP_<KEY>` or read from the file named by `APP_<KEY>_FILE` (mounted secrets; setting both is an error, an unreadable file fails startup). `LoadOptions.EnvPrefix` changes `APP`.
+- `bootstrap.Config` / `Snapshot`: the validated configuration as an immutable snapshot, safe for concurrent reads. A source that implements `Watcher` triggers a rebuild of all layers; the new snapshot goes live only when `Validate` passes, and `OnReload` receives the result. By default the first snapshot is also copied into the global viper (once, never on reload) for code that still calls `viper.Get*`; `SkipGlobalViper` turns this off.
+- `bootstrap.Source`, `bootstrap.Watcher`, `bootstrap.ParseYAML` for custom sources.
+- New nested module `github.com/andywang2011/go-app-kit/bootstrap/nacos`: `nacos.FromEnv()` / `nacos.New(Options)` is a `bootstrap.Source` and `Watcher` for one Nacos data id. Connection settings come from `NACOS_SERVER`, `NACOS_PORT`, `NACOS_NAMESPACE`, `NACOS_DATA_ID`, `NACOS_GROUP` (default `DEFAULT_GROUP`), `NACOS_USERNAME`, `NACOS_PASSWORD` or `NACOS_PASSWORD_FILE`, `NACOS_SCHEME`, `NACOS_GRPC_PORT`, `NACOS_TLS_CA_FILE`. The downloaded YAML is kept in memory and is never written to the working directory.
+
+### Changed (breaking)
+
+- `bootstrap` no longer depends on go-nacos: its module graph drops the Nacos SDK and the Alibaba Cloud KMS / gRPC / Prometheus chain (indirect requirements 70 → 15), and fsnotify.
+- `Run` / `RunContext` / `Options` / `DefaultOptions` are deprecated and kept only so existing callers compile. `RunContext` reads `<ConfigDir>/conf.yaml` (no longer any `conf.*` extension) with the `APP_*` overrides into the global viper, validates it and does **not** watch the file. Unless Nacos is skipped (`SkipNacos`, `SkipNacosFlag == "Y"` or `NACOS_SKIP=Y`) it returns `ErrNacosMoved`. `ConfigPath`, `MetaPaths` and `OnNacosChange` are ignored.
+- Nacos data id and group now come from `NACOS_DATA_ID` / `NACOS_GROUP`; the per-namespace meta file (`config/nacos.yaml`) is no longer read.
+
+### Removed
+
+- `SyncFromNacos`, `SyncFromNacosContext`, `NacosOptions`, `NacosClient`, `NacosClientFactory`, `Options.ClientFactory`, `NacosConfigFromEnv`, `NacosSkipped`, `NacosNamespace` and the `EnvNacos*` constants except `EnvNacosSkip` (use `bootstrap/nacos`).
+- `SetupViperFromPath`, `DefaultRelationPath`, `ApplyEnvOverrides` (use `Load`; environment overrides are always applied).
+- Local config file watching (fsnotify). Mounted files change by rolling restart; live changes come from a `Watcher` source.
+
+### Migration
+
+```go
+//go:embed config/config.yaml
+var defaults []byte
+
+cfg, err := bootstrap.Load(ctx, bootstrap.LoadOptions{
+	Sources: []bootstrap.Source{
+		bootstrap.Embedded("config.yaml", defaults),
+		bootstrap.OptionalFile(os.Getenv("APP_CONFIG_FILE")),
+		// nacos.FromEnv(), // only in builds that use Nacos
+	},
+	Validate: configValidator,
+})
+```
+
 ## [0.8.1] - 2026-12-15
 
 Requires go-i18n v0.4.1. Nested modules: `bootstrap/v0.1.1` (go-nacos v0.5.1), `telemetry/v0.2.1`, `prom/v0.1.4` (go-app-kit v0.8.1).

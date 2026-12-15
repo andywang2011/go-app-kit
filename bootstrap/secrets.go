@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-
-	"github.com/spf13/viper"
 )
 
 // Validator checks a loaded configuration before it goes live, at startup and
@@ -97,12 +95,4 @@ func IsPlaceholderSecret(v string) bool {
 		return true
 	}
 	return len(v) >= 2 && strings.HasPrefix(v, "<") && strings.HasSuffix(v, ">")
-}
-
-// ApplyEnvOverrides enables APP_* environment overrides for nested keys
-// (e.g. APP_MYSQL_DEFAULT_PASSWORD → mysql.default.password).
-func ApplyEnvOverrides() {
-	viper.SetEnvPrefix("APP")
-	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
-	viper.AutomaticEnv()
 }

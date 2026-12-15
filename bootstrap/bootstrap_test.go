@@ -1,6 +1,8 @@
 package bootstrap
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -8,33 +10,35 @@ import (
 	"github.com/spf13/viper"
 )
 
-func TestSetupViperFromPath(t *testing.T) {
+func TestRunContext_LoadsConfDirIntoViper(t *testing.T) {
 	dir := t.TempDir()
-	confPath := filepath.Join(dir, "conf.yaml")
-	validYaml := "app:\n  env: " + "development" + "\n  port: 8080\n"
-	if err := os.WriteFile(confPath, []byte(validYaml), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "conf.yaml"), []byte("app:\n  env: development\n  port: 8080\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	viper.Reset()
-	defer viper.Reset()
-
-	if err := SetupViperFromPath(dir, testValidate); err != nil {
-		t.Fatalf("SetupViperFromPath: %v", err)
-	}
-	if got := viper.GetString("app.env"); got != "development" {
-		t.Errorf("app.env = %q", got)
-	}
-}
-
-func TestDefaultRelationPath(t *testing.T) {
-	if DefaultRelationPath != "./config/conf.yaml" {
-		t.Errorf("DefaultRelationPath = %q", DefaultRelationPath)
-	}
-}
-
-func TestDefaultOptions(t *testing.T) {
+	t.Cleanup(viper.Reset)
 	opts := DefaultOptions()
-	if opts.ConfigDir == "" || len(opts.MetaPaths) == 0 {
-		t.Fatalf("opts = %+v", opts)
+	opts.ConfigDir = dir
+	opts.SkipNacosFlag = "Y"
+	opts.Validate = testValidate
+	opts.Getenv = envMap(map[string]string{"APP_APP_PORT": "9"})
+	if err := RunContext(context.Background(), opts); err != nil {
+		t.Fatal(err)
+	}
+	if viper.GetString("app.env") != "development" || viper.GetInt("app.port") != 9 {
+		t.Fatalf("viper = %v", viper.AllSettings())
+	}
+}
+
+func TestRunContext_NacosNotSkippedFails(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Getenv = envMap(nil)
+	if err := Run(opts); !errors.Is(err, ErrNacosMoved) {
+		t.Fatalf("err = %v, want ErrNacosMoved", err)
+	}
+	opts.Getenv = envMap(map[string]string{EnvNacosSkip: "Y"})
+	opts.ConfigDir = t.TempDir() // no conf.yaml
+	if err := Run(opts); err == nil || errors.Is(err, ErrNacosMoved) {
+		t.Fatalf("NACOS_SKIP=Y should reach the file load, got %v", err)
 	}
 }

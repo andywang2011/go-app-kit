@@ -2,8 +2,6 @@ package bootstrap
 
 import (
 	"testing"
-
-	"github.com/spf13/viper"
 )
 
 // testValidate mirrors what an application passes as Options.Validate.
@@ -89,15 +87,5 @@ func TestUnlessSkipsListedValues(t *testing.T) {
 func TestAllSkipsNil(t *testing.T) {
 	if err := All(nil, nil)(getter(nil)); err != nil {
 		t.Fatal(err)
-	}
-}
-
-func TestApplyEnvOverrides(t *testing.T) {
-	viper.Reset()
-	defer viper.Reset()
-	t.Setenv("APP_JWT_SECRET", "from-env")
-	ApplyEnvOverrides()
-	if got := viper.GetString("jwt.secret"); got != "from-env" {
-		t.Fatalf("jwt.secret = %q, want from-env", got)
 	}
 }

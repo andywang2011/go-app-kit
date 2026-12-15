@@ -24,9 +24,10 @@
 //     *gin.Context and middleware are Gin handlers.
 //   - Environment names are the application's: the kit never branches on
 //     app.env. Behaviour that used to depend on it is an explicit option
-//     (core.WithErrorDetail, bootstrap.Options.Validate).
-//   - viper, Nacos and process environment access live only in the nested
-//     bootstrap module, so the root module carries neither.
+//     (core.WithErrorDetail, bootstrap.LoadOptions.Validate).
+//   - viper and process environment access live only in the nested
+//     bootstrap module, so the root module carries neither. Nacos lives in a
+//     further nested module, bootstrap/nacos, so bootstrap does not carry it.
 //
 // # Packages
 //
@@ -34,7 +35,8 @@
 //   - core        request Context, Handle decorator, response envelope, Subject
 //   - errcode     ErrCode type plus shared Lib*/Web* error codes (+ HTTP/gRPC status helpers)
 //   - middleware  reusable Gin middleware (recovery, logging, cors, ...)
-//   - bootstrap   process startup: viper + optional Nacos sync + Validator (nested module)
+//   - bootstrap   layered config loading (embedded defaults, files, APP_* env, *_FILE secrets) + Validator (nested module)
+//   - bootstrap/nacos  Nacos as a bootstrap.Source, with change watching (nested module)
 //   - telemetry   OpenTelemetry tracing bootstrap (nested module)
 //   - prom        Prometheus implementation of middleware.HTTPMetrics (nested module)
 package appkit

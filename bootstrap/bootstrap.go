@@ -1,90 +1,98 @@
-// Package bootstrap performs process startup before Wire: it optionally syncs
-// remote Nacos configuration, loads the local conf.yaml into viper, applies
-// APP_* environment overrides and runs the caller's Validator.
+// Package bootstrap loads the application configuration at process startup,
+// before Wire.
 //
-// This package intentionally uses viper and reads environment variables: it is
-// the documented startup exception (NACOS_* lookups go through the injectable
-// Getenv; go-nacos itself reads no environment). Request-path kit packages (core, errcode, middleware) never depend on it.
+// Configuration is built from layers, a later one overriding an earlier one:
+//
+//  1. defaults compiled into the binary (Embedded)
+//  2. files (File, OptionalFile), e.g. a Kubernetes ConfigMap named by APP_CONFIG_FILE
+//  3. remote sources, e.g. Nacos from github.com/andywang2011/go-app-kit/bootstrap/nacos
+//  4. environment overrides APP_<KEY> and APP_<KEY>_FILE (secrets mounted as files)
+//
+// Every layer uses the same YAML schema, so a deployment can move between a
+// mounted file and a remote service without code changes. Load validates the
+// merged result (All, OneOf, Unless, Secrets) and returns a Config whose
+// immutable Snapshot is swapped atomically when a Watcher source changes.
+//
+// This package intentionally uses viper and reads environment variables: it
+// is the documented startup exception. Request-path kit packages (core,
+// errcode, middleware) never depend on it. It has no Nacos dependency.
 package bootstrap
 
 import (
 	"context"
+	"errors"
+	"path/filepath"
 )
 
 const (
-	// DefaultConfigDir is the directory containing conf.yaml.
+	// DefaultConfigDir is the directory containing conf.yaml for Run.
 	DefaultConfigDir = "./config"
-	// DefaultConfigPath is the local application config file path.
+	// DefaultConfigPath is the local application config file path for Run.
 	DefaultConfigPath = "./config/conf.yaml"
+	// EnvNacosSkip disables Nacos for Run when set to "Y".
+	EnvNacosSkip = "NACOS_SKIP"
 )
 
-// Options controls process bootstrap before Wire.
+// Options controls Run.
+//
+// Deprecated: use Load with LoadOptions. Run only reads <ConfigDir>/conf.yaml;
+// Nacos moved to github.com/andywang2011/go-app-kit/bootstrap/nacos.
 type Options struct {
+	// SkipNacos must be true (or SkipNacosFlag / NACOS_SKIP "Y"): Run no longer syncs Nacos.
 	SkipNacos     bool
 	SkipNacosFlag string
 	ConfigDir     string
-	ConfigPath    string
-	MetaPaths     []string
+	// ConfigPath is ignored: Run reads <ConfigDir>/conf.yaml.
+	ConfigPath string
+	// MetaPaths is ignored.
+	MetaPaths []string
+	// OnNacosChange is ignored.
 	OnNacosChange func(error)
-	// ClientFactory overrides how the Nacos client is built (tests); nil uses go-nacos.
-	ClientFactory NacosClientFactory
-	// Getenv supplies the NACOS_* variables; nil uses os.Getenv.
+	// Getenv supplies NACOS_SKIP and the APP_* overrides; nil uses os.Getenv.
 	Getenv Getenv
-	// Validate checks the loaded config at startup and before each reload goes
-	// live (see All, OneOf, Unless, Secrets). Nil checks nothing.
+	// Validate checks the loaded config at startup.
 	Validate Validator
 }
 
 // DefaultOptions returns common bootstrap defaults.
+//
+// Deprecated: use Load.
 func DefaultOptions() Options {
 	return Options{
 		ConfigDir:  DefaultConfigDir,
 		ConfigPath: DefaultConfigPath,
-		MetaPaths:  []string{"./config/nacos.yaml", "./nacos.yaml"},
 	}
 }
 
-// Run syncs remote Nacos config (optional) and loads local YAML into viper.
-// It is RunContext with context.Background (the Nacos watch is never cancelled).
+// ErrNacosMoved is returned by Run when Nacos was not skipped.
+var ErrNacosMoved = errors.New("bootstrap: Nacos support moved to github.com/andywang2011/go-app-kit/bootstrap/nacos: " +
+	"call bootstrap.Load with nacos.FromEnv() as a source, or skip Nacos (NACOS_SKIP=Y)")
+
+// Run is RunContext with context.Background.
+//
+// Deprecated: use Load.
 func Run(opts Options) error {
 	return RunContext(context.Background(), opts)
 }
 
-// RunContext is Run with a caller-controlled ctx: cancelling ctx stops the
-// Nacos config watch and aborts an in-flight download.
+// RunContext loads <ConfigDir>/conf.yaml with the APP_* overrides into the
+// global viper and validates it. The file is not watched. It returns
+// ErrNacosMoved unless Nacos is skipped.
+//
+// Deprecated: use Load.
 func RunContext(ctx context.Context, opts Options) error {
-	if opts.ConfigDir == "" {
-		opts.ConfigDir = DefaultConfigDir
+	getenv := opts.Getenv.orDefault()
+	if !opts.SkipNacos && opts.SkipNacosFlag != "Y" && getenv(EnvNacosSkip) != "Y" {
+		return ErrNacosMoved
 	}
-	if opts.ConfigPath == "" {
-		opts.ConfigPath = DefaultConfigPath
+	dir := opts.ConfigDir
+	if dir == "" {
+		dir = DefaultConfigDir
 	}
-	if opts.MetaPaths == nil {
-		opts.MetaPaths = DefaultOptions().MetaPaths
-	}
-	if !opts.SkipNacos && !NacosSkipped(opts.Getenv, opts.SkipNacosFlag) {
-		if err := SyncFromNacosContext(ctx, NacosOptions{
-			SkipNacosFlag: opts.SkipNacosFlag,
-			ConfigPath:    opts.ConfigPath,
-			MetaPaths:     opts.MetaPaths,
-			OnNacosChange: opts.OnNacosChange,
-			ClientFactory: opts.ClientFactory,
-			Getenv:        opts.Getenv,
-		}); err != nil {
-			return err
-		}
-	}
-	return SetupViperFromPath(opts.ConfigDir, opts.Validate)
-}
-
-// NacosOptions configures remote Nacos sync.
-type NacosOptions struct {
-	SkipNacosFlag string
-	ConfigPath    string
-	MetaPaths     []string
-	OnNacosChange func(error)
-	// ClientFactory overrides how the Nacos client is built (tests); nil uses go-nacos.
-	ClientFactory NacosClientFactory
-	// Getenv supplies the NACOS_* variables; nil uses os.Getenv.
-	Getenv Getenv
+	_, err := Load(ctx, LoadOptions{
+		Sources:  []Source{File(filepath.Join(dir, "conf.yaml"))},
+		Getenv:   getenv,
+		Validate: opts.Validate,
+	})
+	return err
 }

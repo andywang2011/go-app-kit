@@ -15,8 +15,8 @@ description: >-
 ## Hard rules
 
 - **影响面最大**：demo-admin-api / demo-app-api 全量依赖（core.Context 响应契约、errcode.AsErrCode、Module、middleware）。改前 grep demo 调用方并列出受影响文件。
-- 除嵌套 module bootstrap（可读 env、用 viper、接 nacos）外：无 viper / 不读 env / 无 Fatal / 无包级可变状态。
-- 不定义、不判断环境名：环境差异做成显式选项（如 `core.WithErrorDetail`、`bootstrap.Options.Validate`）。
+- 除嵌套 module bootstrap、bootstrap/nacos（可读 env、用 viper；Nacos 只在 bootstrap/nacos）外：无 viper / 不读 env / 无 Fatal / 无包级可变状态。
+- 不定义、不判断环境名：环境差异做成显式选项（如 `core.WithErrorDetail`、`bootstrap.LoadOptions.Validate`）。
 - 禁 import demo-*；禁把业务错误码塞进 errcode（通用 Web*/Lib* 之外不加）。
 - `Success/Fail/FailWithErrCode` 响应结构、`Module` 接口、`AsErrCode` 语义 = demo 契约，改动即破坏性变更 → CHANGELOG + major + 提醒打 tag。
 - 多子包库文档归属：API 写各子包 doc.go，README 只列子包链接。
@@ -24,7 +24,7 @@ description: >-
 ## 流程
 
 1. 定位子包（`go doc ./core` 等），读 doc.go 约束；确认是 kit 缺陷还是 demo 用法问题。
-2. 实现 + 每子包测试（middleware 用 gin httptest；bootstrap 覆盖 Validator / nacos 分支）。
+2. 实现 + 每子包测试（middleware 用 gin httptest；bootstrap 覆盖 Validator / Source 合并 / reload；bootstrap/nacos 用 fake Client）。
 3. 同步 doc.go / example_test.go / CHANGELOG.md；行为变更评估两个 demo 的调用点。
 4. `go build ./... && go test ./...`。
 5. 提醒人打 tag；说明 demo 侧需要跟进的适配点。
