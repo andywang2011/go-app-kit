@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/andywang2011/go-logging v0.6.0
-	github.com/andywang2011/go-nacos v0.5.0
+	github.com/andywang2011/go-nacos v0.5.1
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/spf13/viper v1.21.0
 )
@@ -71,5 +71,4 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/ini.v1 v1.68.0 // indirect
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1 // indirect
-	gopkg.in/yaml.v3 v3.0.1 // indirect
 )

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-15
+
+Requires go-i18n v0.4.1. Nested modules: `bootstrap/v0.1.1` (go-nacos v0.5.1), `telemetry/v0.2.1`, `prom/v0.1.4` (go-app-kit v0.8.1).
+
 ### Removed
 
 - Dependency `github.com/pkg/errors` (archived upstream). `middleware.Recovery` now logs `runtime/debug.Stack()` for every panic value; before, only `error` panics carried a stack trace.
