@@ -2,7 +2,9 @@
 
 ## [Unreleased]
 
-Proposed tags: `bootstrap/v0.2.0` (breaking), then `bootstrap/nacos/v0.1.0` (new nested module). The root module is unchanged apart from doc.go/README.
+## [bootstrap/v0.2.0, bootstrap/nacos/v0.1.0] - 2026-12-15
+
+Nested modules only: `bootstrap/v0.2.0` (breaking; go-logging v0.6.0, viper v1.21.0) and the new `bootstrap/nacos/v0.1.0` (bootstrap v0.2.0, go-nacos v0.5.1). The root module is unchanged apart from doc.go/README.
 
 ### Added
 
