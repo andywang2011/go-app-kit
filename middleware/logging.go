@@ -85,6 +85,8 @@ func (w *BodyLogWriter) capture(b []byte) {
 	w.body.Write(b)
 }
 
+// Write captures the response body up to the configured limit and forwards it
+// unchanged to the wrapped ResponseWriter.
 func (w *BodyLogWriter) Write(b []byte) (int, error) {
 	w.capture(b)
 	return w.ResponseWriter.Write(b)

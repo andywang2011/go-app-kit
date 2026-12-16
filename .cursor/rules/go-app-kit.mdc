@@ -1,12 +1,12 @@
 ---
 description: go-app-kit 库修改约定（Gin 服务底座，demo API 全量依赖）
 globs:
-  - "go-app-kit/**/*"
+  - "**/*"
 ---
 
 # go-app-kit
 
-事实源 [CLAUDE.md](../../CLAUDE.md)；通用规范 [docs/GO_LIBS.md](../../../docs/GO_LIBS.md)。
+事实源 [CLAUDE.md](../../CLAUDE.md)；通用规范 `docs/GO_LIBS.md`。
 
 - 改前必须 grep demo-admin-api / demo-app-api 调用方（core/errcode/middleware/module 是 demo 契约）。
 - 依赖：根 module go-logging + go-libs + go-i18n；bootstrap 加 viper；只有 bootstrap/nacos 依赖 go-nacos；禁 import demo-*。
