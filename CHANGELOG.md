@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-16
+
 ### Documentation
 
 - Added runnable `Example*` coverage for the response envelope and the middleware: `core.Context.Success` and `FailWithErrCode` now print the exact `{code,msg,data}` body a client receives — note that success is code 200, not 0 — and `errcode` documents `AsErrCode` through wrapped errors plus the fact that `WithDetail` copies rather than mutating the shared sentinel. `middleware` covers the shared versus per-key rate-limit buckets and the HSTS-on-plaintext rule.
