@@ -8,29 +8,30 @@ description: >-
   writing demo-* business code that merely uses the kit.
 ---
 
-# go-app-kit 库开发
+# Working on the go-app-kit library
 
-事实以 [CLAUDE.md](../../../CLAUDE.md) 为单一事实源；通用规范见 `docs/GO_LIBS.md`。
+[CLAUDE.md](../../../CLAUDE.md) is the single source of truth; the general
+standard is `docs/GO_LIBS.md`.
 
 ## Hard rules
 
-- **影响面最大**：demo-admin-api / demo-app-api 全量依赖（core.Context 响应契约、errcode.AsErrCode、Module、middleware）。改前 grep demo 调用方并列出受影响文件。
-- 除嵌套 module bootstrap、bootstrap/nacos（可读 env、用 viper；Nacos 只在 bootstrap/nacos）外：无 viper / 不读 env / 无 Fatal / 无包级可变状态。
-- 不定义、不判断环境名：环境差异做成显式选项（如 `core.WithErrorDetail`、`bootstrap.LoadOptions.Validate`）。
-- 禁 import demo-*；禁把业务错误码塞进 errcode（通用 Web*/Lib* 之外不加）。
-- `Success/Fail/FailWithErrCode` 响应结构、`Module` 接口、`AsErrCode` 语义 = demo 契约，改动即破坏性变更 → CHANGELOG + major + 提醒打 tag。
-- 多子包库文档归属：API 写各子包 doc.go，README 只列子包链接。
+- **The widest blast radius**: demo-admin-api and demo-app-api depend on all of it — the `core.Context` response contract, `errcode.AsErrCode`, `Module`, and the middleware. Grep the demo callers and list the affected files before changing anything.
+- Outside the nested `bootstrap` and `bootstrap/nacos` modules, which may read env and use viper (Nacos only in `bootstrap/nacos`): no viper, no environment reads, no Fatal, no package-level mutable state.
+- Never define or test an environment name. Express environment differences as explicit options, such as `core.WithErrorDetail` or `bootstrap.LoadOptions.Validate`.
+- Never import demo-*. Never push a business error code into `errcode`: nothing beyond the generic Web* and Lib* codes belongs there.
+- The `Success` / `Fail` / `FailWithErrCode` response structure, the `Module` interface and the `AsErrCode` semantics are contracts with demo. Changing one is a breaking change → CHANGELOG plus a major version, then ask the maintainer to tag.
+- Multi-package documentation ownership: the API lives in each subpackage's `doc.go`, and the README lists only subpackage links.
 
-## 流程
+## Procedure
 
-1. 定位子包（`go doc ./core` 等），读 doc.go 约束；确认是 kit 缺陷还是 demo 用法问题。
-2. 实现 + 每子包测试（middleware 用 gin httptest；bootstrap 覆盖 Validator / Source 合并 / reload；bootstrap/nacos 用 fake Client）。
-3. 同步 doc.go / example_test.go / CHANGELOG.md；行为变更评估两个 demo 的调用点。
-4. `go build ./... && go test ./...`。
-5. 提醒人打 tag；说明 demo 侧需要跟进的适配点。
+1. Find the subpackage (`go doc ./core` and so on) and read the constraints in its `doc.go`. Decide first whether this is a kit defect or a demo usage problem.
+2. Implement, with tests per subpackage: middleware uses gin's httptest; `bootstrap` covers the Validator, source merging and reload; `bootstrap/nacos` uses a fake Client.
+3. Keep `doc.go`, `example_test.go` and `CHANGELOG.md` in step. For a behaviour change, assess the call sites in both demo APIs.
+4. Run `go build ./... && go test ./...`.
+5. Ask the maintainer to tag, and spell out what the demo side needs to adapt.
 
 ## Done checklist
 
-- [ ] demo 调用方影响已列出
-- [ ] 契约类改动已标破坏性 + major 建议
-- [ ] 测试与文档同步；已提醒打 tag
+- [ ] The affected demo callers are listed
+- [ ] A contract change is marked breaking, with a major version recommended
+- [ ] Tests and documentation are in step, and a tag has been requested
