@@ -1,11 +1,11 @@
 github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk=
 github.com/BurntSushi/toml v1.6.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
-github.com/andywang2011/go-i18n v0.4.1 h1:9S6NueSZUAWzovpCAijkvTqYmYV/NuTdeLPWh8OU88k=
-github.com/andywang2011/go-i18n v0.4.1/go.mod h1:Z9Se6zPB53Zrdw1Q26tVy8PT/BsquA1+OcjolOMOGVg=
-github.com/andywang2011/go-libs v0.5.0 h1:gx3xj8gcAr48ZoxQy2CHrexY2qTpLET9NVYMRb+GeXY=
-github.com/andywang2011/go-libs v0.5.0/go.mod h1:ptNYf/z84+mvHFZr8OrSwzQjGJ4jc0oCgzumKJ1K7kg=
-github.com/andywang2011/go-logging v0.6.0 h1:He7HfAEp8hIJPEn8s1wIzSRT3ZvsCqndwp43Fa39lvo=
-github.com/andywang2011/go-logging v0.6.0/go.mod h1:BniVeg/zrb0tqcbt0jNfdvS3gGARxRX8B/a5leA9g0U=
+github.com/andywang2011/go-i18n v0.4.2 h1:VwRBLDyJY2HWOW6sa5CjjseqhYWZDve+UorOFXFeVjc=
+github.com/andywang2011/go-i18n v0.4.2/go.mod h1:Z9Se6zPB53Zrdw1Q26tVy8PT/BsquA1+OcjolOMOGVg=
+github.com/andywang2011/go-libs v0.5.1 h1:vYMywtl8cL4n8pHtbvCbpDcnPINs3DjQpctzAThwUHg=
+github.com/andywang2011/go-libs v0.5.1/go.mod h1:ptNYf/z84+mvHFZr8OrSwzQjGJ4jc0oCgzumKJ1K7kg=
+github.com/andywang2011/go-logging v0.6.1 h1:QENfmjrIwzfQPnMJFMqUx8DE3GicXzPE97B0nkye9d8=
+github.com/andywang2011/go-logging v0.6.1/go.mod h1:BniVeg/zrb0tqcbt0jNfdvS3gGARxRX8B/a5leA9g0U=
 github.com/bytedance/gopkg v0.1.4 h1:oZnQwnX82KAIWb7033bEwtxvTqXcYMxDBaQxo5JJHWM=
 github.com/bytedance/gopkg v0.1.4/go.mod h1:v1zWfPm21Fb+OsyXN2VAHdL6TBb2L88anLQgdyje6R4=
 github.com/bytedance/sonic v1.16.0 h1:puri8XAtl1iWvIEPbrzEn1lJ+wFF4ra1GN+lt1Y97go=
