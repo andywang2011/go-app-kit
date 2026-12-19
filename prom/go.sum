@@ -1,7 +1,7 @@
 github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk=
 github.com/BurntSushi/toml v1.6.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
-github.com/andywang2011/go-app-kit v0.8.1 h1:n4pkWfYOL15Dm8mU3PBKyeu5ftYwKVpIIRAwZ+++rDo=
-github.com/andywang2011/go-app-kit v0.8.1/go.mod h1:haw2zcOkyFjUTX9MH0xD5t+yisWJHB07wHKzrNmS2rA=
+github.com/andywang2011/go-app-kit v0.8.2 h1:PNcZgezAsO2lQb1zpVjAhM/k5QZCsJBIxrB8vwpSpzI=
+github.com/andywang2011/go-app-kit v0.8.2/go.mod h1:haw2zcOkyFjUTX9MH0xD5t+yisWJHB07wHKzrNmS2rA=
 github.com/andywang2011/go-i18n v0.4.1 h1:9S6NueSZUAWzovpCAijkvTqYmYV/NuTdeLPWh8OU88k=
 github.com/andywang2011/go-i18n v0.4.1/go.mod h1:Z9Se6zPB53Zrdw1Q26tVy8PT/BsquA1+OcjolOMOGVg=
 github.com/andywang2011/go-libs v0.5.0 h1:gx3xj8gcAr48ZoxQy2CHrexY2qTpLET9NVYMRb+GeXY=
