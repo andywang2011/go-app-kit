@@ -3,7 +3,7 @@ module github.com/andywang2011/go-app-kit/bootstrap
 go 1.27.5
 
 require (
-	github.com/andywang2011/go-logging v0.6.0
+	github.com/andywang2011/go-logging v0.6.1
 	github.com/spf13/viper v1.21.0
 )
 
